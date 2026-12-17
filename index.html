@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172523">
+  <title>Переплёт — словесная игра</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/game-logic.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Переплёт — главная">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="brand-copy">
+          <span class="brand-name">ПЕРЕПЛЁТ</span>
+          <span class="brand-caption">словесная игра</span>
+        </span>
+      </a>
+      <div class="topbar-right">
+        <span class="offline-label"><span class="offline-dot"></span>Локальная игра</span>
+        <button id="new-game-button" class="button button-quiet hidden" type="button">Новая партия</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="setup-screen" class="setup-screen">
+        <div class="intro-block">
+          <h1>Создайте свою<br><em>сеть слов.</em></h1>
+          <p class="intro-text">Размещайте слова на общем поле, пересекайте слова соперников и набирайте очки за сложные комбинации.</p>
+          <div class="intro-tags"><span>1–4 игрока</span><span>Без интернета</span><span>Без словаря</span></div>
+        </div>
+
+        <form id="setup-form" class="setup-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">Перед началом</p>
+              <h2>Настройки партии</h2>
+            </div>
+            <span class="step-mark">01 / 01</span>
+          </div>
+
+          <div class="settings-grid">
+            <div class="field dimensions-field" id="dimensions-field">
+              <span class="field-label">Размер поля: ширина × высота</span>
+              <div class="dimensions-inputs">
+                <input id="board-width" type="number" min="1" step="1" value="10" required aria-label="Ширина поля">
+                <span>×</span>
+                <input id="board-height" type="number" min="1" step="1" value="10" required aria-label="Высота поля">
+              </div>
+              <span id="dimensions-hint" class="field-hint">Для прямоугольника, круга и сердца.</span>
+            </div>
+            <label class="field">
+              <span class="field-label">Форма поля</span>
+              <select id="board-shape">
+                <option value="rectangle">Прямоугольник</option>
+                <option value="circle">Круг</option>
+                <option value="heart">Сердце</option>
+                <option value="tree">Дерево</option>
+              </select>
+              <span class="field-hint">Клетки за контуром недоступны</span>
+            </label>
+          </div>
+
+          <div class="section-divider"><span>Игроки</span><span class="divider-line"></span></div>
+          <label class="field player-count-field">
+            <span class="field-label">Количество игроков</span>
+            <select id="player-count">
+              <option value="1">1 игрок</option>
+              <option value="2" selected>2 игрока</option>
+              <option value="3">3 игрока</option>
+              <option value="4">4 игрока</option>
+            </select>
+          </label>
+          <div id="player-name-fields" class="player-name-fields">
+            <div class="field player-name-field" data-player-field="1">
+              <label class="field-label" for="player1-name">Игрок 1</label>
+              <input id="player1-name" type="text" name="player1" maxlength="20" value="Игрок 1" autocomplete="off">
+              <label class="field-label avatar-label" for="player1-avatar">Аватар</label>
+              <div class="avatar-control">
+                <span class="avatar-preview" data-avatar-preview="1" aria-hidden="true">(＾▽＾)</span>
+                <select id="player1-avatar" name="player1Avatar" data-avatar-select="1" aria-label="Аватар игрока 1"></select>
+              </div>
+            </div>
+            <div class="field player-name-field" data-player-field="2">
+              <label class="field-label" for="player2-name">Игрок 2</label>
+              <input id="player2-name" type="text" name="player2" maxlength="20" value="Игрок 2" autocomplete="off">
+              <label class="field-label avatar-label" for="player2-avatar">Аватар</label>
+              <div class="avatar-control">
+                <span class="avatar-preview" data-avatar-preview="2" aria-hidden="true">(¬‿¬)</span>
+                <select id="player2-avatar" name="player2Avatar" data-avatar-select="2" aria-label="Аватар игрока 2"></select>
+              </div>
+            </div>
+            <div class="field player-name-field is-hidden" data-player-field="3">
+              <label class="field-label" for="player3-name">Игрок 3</label>
+              <input id="player3-name" type="text" name="player3" maxlength="20" value="Игрок 3" autocomplete="off" disabled>
+              <label class="field-label avatar-label" for="player3-avatar">Аватар</label>
+              <div class="avatar-control">
+                <span class="avatar-preview" data-avatar-preview="3" aria-hidden="true">(ᵔᴥᵔ)</span>
+                <select id="player3-avatar" name="player3Avatar" data-avatar-select="3" aria-label="Аватар игрока 3" disabled></select>
+              </div>
+            </div>
+            <div class="field player-name-field is-hidden" data-player-field="4">
+              <label class="field-label" for="player4-name">Игрок 4</label>
+              <input id="player4-name" type="text" name="player4" maxlength="20" value="Игрок 4" autocomplete="off" disabled>
+              <label class="field-label avatar-label" for="player4-avatar">Аватар</label>
+              <div class="avatar-control">
+                <span class="avatar-preview" data-avatar-preview="4" aria-hidden="true">(=^･ω･^=)</span>
+                <select id="player4-avatar" name="player4Avatar" data-avatar-select="4" aria-label="Аватар игрока 4" disabled></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-divider"><span>Начисление очков</span><span class="divider-line"></span></div>
+          <div class="scoring-settings">
+            <label class="field">
+              <span class="field-label">За букву (a)</span>
+              <input id="letter-coefficient" type="number" min="0" max="100" step="0.5" value="1">
+            </label>
+            <label class="field">
+              <span class="field-label">За пересечения (b)</span>
+              <input id="crossing-coefficient" type="number" min="0" max="100" step="0.5" value="1">
+            </label>
+            <label class="field">
+              <span class="field-label">Степень (p)</span>
+              <input id="crossing-power" type="number" min="1" max="5" step="1" value="2">
+            </label>
+          </div>
+          <p class="formula-note">Формула: <strong>S = a × L + b × X<sup>p</sup></strong>. По умолчанию: S = L + X².</p>
+
+          <button class="button button-primary button-wide" type="submit">Начать игру <span aria-hidden="true">↗</span></button>
+        </form>
+      </section>
+
+      <section id="game-screen" class="game-screen hidden" aria-live="polite">
+        <div class="game-heading">
+          <div>
+            <p class="eyebrow">Общее игровое поле</p>
+            <h1>Партия <em>в процессе.</em></h1>
+          </div>
+          <div class="turn-indicator">
+            <span class="turn-dot"></span>
+            <span><small id="turn-number">Ход 1</small><strong id="current-player-label">Игрок 1</strong></span>
+          </div>
+        </div>
+
+        <div class="game-layout">
+          <section class="board-column">
+            <div class="board-card">
+              <div class="board-card-top">
+                <div>
+                  <span class="mini-label">ИГРОВОЕ ПОЛЕ</span>
+                  <strong id="board-caption">10 × 10 · Прямоугольник</strong>
+                </div>
+                <span class="board-coordinate-note">Выберите клетку начала слова</span>
+              </div>
+              <div class="board-viewport">
+                <div id="board-grid" class="board-grid" role="group" aria-label="Игровое поле"></div>
+              </div>
+              <div class="board-legend">
+                <span><i class="legend-swatch swatch-letter"></i>Занятая клетка</span>
+                <span><i class="legend-swatch swatch-preview"></i>Новое слово</span>
+                <span><i class="legend-swatch swatch-cross"></i>Пересечение</span>
+              </div>
+            </div>
+
+            <div class="board-bottom-panels">
+              <section class="side-card stats-card">
+                <div class="side-card-heading"><div><span class="mini-label">СТАТИСТИКА</span><h2>Ход партии</h2></div></div>
+                <div class="stats-grid">
+                  <div class="stat-box"><strong id="stat-words">0</strong><span>Слов</span></div>
+                  <div class="stat-box"><strong id="stat-crossings">0</strong><span>Пересечений</span></div>
+                  <div class="stat-box"><strong id="stat-time">00:00</strong><span>В игре</span></div>
+                </div>
+              </section>
+
+              <section class="side-card history-card">
+                <div class="side-card-heading"><div><span class="mini-label">ХРОНОЛОГИЯ</span><h2>История ходов</h2></div><span id="history-count" class="history-count">0</span></div>
+                <div id="history-list" class="history-list"><p class="empty-history">Пока никто не ходил.<br>Первое слово задаст начало сети.</p></div>
+              </section>
+            </div>
+          </section>
+
+          <aside class="sidebar">
+            <form id="move-form" class="move-card">
+              <div class="move-card-heading">
+                <div>
+                  <span class="mini-label">ВАШ ХОД</span>
+                  <h2>Добавить слово</h2>
+                </div>
+                <button id="cancel-move-button" class="text-button" type="button">Сбросить</button>
+              </div>
+              <div class="move-controls">
+                <label class="field word-field">
+                  <span class="field-label">Слово</span>
+                  <input id="word-input" type="text" maxlength="20" placeholder="Например, КНИГА" autocomplete="off" spellcheck="false" required>
+                </label>
+                <div class="field direction-field">
+                  <span class="field-label">Направление</span>
+                  <div class="segmented-control" role="group" aria-label="Направление слова">
+                    <button class="direction-button is-active" type="button" data-direction="horizontal" aria-pressed="true"><span class="direction-icon direction-horizontal">↔</span> Горизонтально</button>
+                    <button class="direction-button" type="button" data-direction="vertical" aria-pressed="false"><span class="direction-icon direction-vertical">↕</span> Вертикально</button>
+                  </div>
+                </div>
+              </div>
+              <div class="move-preview-row">
+                <div id="move-message" class="move-message" role="status">Введите слово и выберите начальную клетку.</div>
+                <div class="preview-metrics">
+                  <span><small>Пересечения</small><strong id="preview-crossings">—</strong></span>
+                  <span><small>Очки за ход</small><strong id="preview-score">—</strong></span>
+                </div>
+              </div>
+              <p id="formula-current" class="formula-current">S = 1 × L + 1 × X²</p>
+              <button id="commit-move-button" class="button button-primary button-wide" type="submit" disabled>Завершить ход <span aria-hidden="true">↗</span></button>
+            </form>
+
+            <section class="side-card score-card">
+              <div class="side-card-heading">
+                <div><span class="mini-label">ТАБЛИЦА</span><h2>Счёт игроков</h2></div>
+                <span class="live-pill"><i></i>LIVE</span>
+              </div>
+              <div id="players-score-list" class="players-score-list"></div>
+              <div class="total-score-line"><span>Общий счёт</span><strong id="total-score">0</strong></div>
+            </section>
+
+            <div class="finish-panel">
+              <p>Партия заканчивается, когда игроки больше не могут найти подходящее размещение.</p>
+              <button id="finish-game-button" class="button button-outline button-wide" type="button">Завершить игру</button>
+              <span id="finish-hint" class="finish-hint hidden">Нажмите ещё раз для подтверждения. <button id="cancel-finish-button" type="button">Отмена</button></span>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer"><span>ПЕРЕПЛЁТ <span class="footer-dot">·</span> Локальная версия</span><span>Слова — ваша стратегия.</span></footer>
+  </div>
+
+  <div id="finish-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="result-top-mark" aria-hidden="true">✳</div>
+      <p class="eyebrow">Партия завершена</p>
+      <h2 id="result-title">Игра окончена.</h2>
+      <p id="winner-text" class="winner-text"></p>
+      <div id="final-score-list" class="final-score-list"></div>
+      <div class="final-stats"><span><strong id="final-words">0</strong> слов</span><span><strong id="final-crossings">0</strong> пересечений</span><span><strong id="final-time">00:00</strong> в игре</span></div>
+      <div class="final-history-block">
+        <div class="final-history-heading"><span class="mini-label">ХРОНОЛОГИЯ</span><strong>История ходов</strong></div>
+        <div id="final-history-list" class="final-history-list"></div>
+      </div>
+      <button id="close-results-button" class="button button-outline button-wide" type="button">Вернуться к полю</button>
+      <button id="play-again-button" class="button button-primary button-wide" type="button">Новая партия <span aria-hidden="true">↗</span></button>
+    </div>
+  </div>
+</body>
+</html>
