@@ -35,7 +35,6 @@
     boardWidth: $('#board-width'),
     boardHeight: $('#board-height'),
     dimensionsField: $('#dimensions-field'),
-    dimensionsHint: $('#dimensions-hint'),
     boardShape: $('#board-shape'),
     playerCount: $('#player-count'),
     playerNameFields: $('#player-name-fields'),
@@ -46,6 +45,7 @@
     boardCaption: $('#board-caption'),
     moveForm: $('#move-form'),
     wordInput: $('#word-input'),
+    keyboardInput: $('#board-keyboard-input'),
     directionButtons: [...document.querySelectorAll('.direction-button')],
     moveMessage: $('#move-message'),
     previewCrossings: $('#preview-crossings'),
@@ -193,9 +193,6 @@
     elements.boardWidth.disabled = isTree;
     elements.boardHeight.disabled = isTree;
     elements.dimensionsField.classList.toggle('dimensions-field--fixed', isTree);
-    elements.dimensionsHint.textContent = isTree
-      ? `Фиксированный размер дерева: ${Game.TREE_WIDTH} × ${Game.TREE_HEIGHT}.`
-      : '';
   }
 
   function setDirection(nextDirection) {
@@ -207,14 +204,31 @@
     });
   }
 
-  // Фокусируем поле ввода, не заставляя мобильный браузер прокручивать страницу к нему.
-  // Это позволяет печатать сразу после выбора клетки и не терять игровое поле из виду.
-  function focusWordInput() {
+  // Клавиатурный буфер закреплён в окне браузера, а не расположен в нижней
+  // панели ввода. На мобильных устройствах фокус на обычном поле, находящемся
+  // ниже игрового поля, заставляет браузер прокручивать страницу к нему даже
+  // при preventScroll. Поэтому ввод с игрового поля идёт через fixed-буфер.
+  function focusKeyboardInput() {
+    const input = elements.keyboardInput;
+    input.value = elements.wordInput.value;
     try {
-      elements.wordInput.focus({ preventScroll: true });
+      input.focus({ preventScroll: true });
     } catch (error) {
-      elements.wordInput.focus();
+      input.focus();
     }
+    try {
+      input.setSelectionRange(input.value.length, input.value.length);
+    } catch (error) {
+      // Некоторые мобильные браузеры могут не поддерживать selection range.
+    }
+  }
+
+  function syncKeyboardInputToWordField() {
+    elements.wordInput.value = elements.keyboardInput.value.slice(0, 20);
+    if (elements.keyboardInput.value !== elements.wordInput.value) {
+      elements.keyboardInput.value = elements.wordInput.value;
+    }
+    renderGame();
   }
 
   function startGame(event) {
@@ -260,6 +274,7 @@
     state = Game.createGame({ width, height, shape, players, scoring });
     startCell = null;
     elements.wordInput.value = '';
+    elements.keyboardInput.value = '';
     setDirection('horizontal');
     finishArmed = false;
     elements.finishHint.classList.add('hidden');
@@ -270,7 +285,6 @@
     elements.newGameButton.classList.remove('hidden');
     renderGame();
     startClock();
-    focusWordInput();
   }
 
   function currentValidation() {
@@ -482,9 +496,9 @@
   function clearDraft() {
     if (state?.finished) return;
     elements.wordInput.value = '';
+    elements.keyboardInput.value = '';
     startCell = null;
     renderGame();
-    focusWordInput();
   }
 
   function placeWord(event) {
@@ -507,13 +521,14 @@
 
     state = result.state;
     elements.wordInput.value = '';
+    elements.keyboardInput.value = '';
+    elements.keyboardInput.blur();
     startCell = null;
     finishArmed = false;
     elements.finishHint.classList.add('hidden');
     elements.finishGameButton.textContent = 'Завершить игру';
     elements.finishGameButton.classList.remove('is-armed');
     renderGame();
-    focusWordInput();
   }
 
   function armOrFinishGame() {
@@ -606,7 +621,11 @@
   });
   elements.setupForm.addEventListener('submit', startGame);
   elements.newGameButton.addEventListener('click', beginNewGame);
-  elements.wordInput.addEventListener('input', () => renderGame());
+  elements.wordInput.addEventListener('input', () => {
+    elements.keyboardInput.value = elements.wordInput.value;
+    renderGame();
+  });
+  elements.keyboardInput.addEventListener('input', syncKeyboardInputToWordField);
 
   elements.directionButtons.forEach(button => {
     button.addEventListener('click', () => {
@@ -626,9 +645,9 @@
       startCell = nextCell;
     }
     renderGame();
-    // После выбора начальной клетки сразу переводим курсор в поле слова:
-    // игрок может просто печатать, не нажимая на отдельный input.
-    focusWordInput();
+    // Фокусируем только закреплённый в окне клавиатурный буфер.
+    // Само поле меню может быть ниже видимой области и больше не получает фокус.
+    focusKeyboardInput();
   });
 
   elements.boardGrid.addEventListener('keydown', moveKeyboardFocus);
@@ -638,6 +657,28 @@
     // отключена до тех пор, пока ход не станет допустимым.
     event.preventDefault();
     placeWord(event);
+  });
+  elements.keyboardInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      placeWord(event);
+      return;
+    }
+    const moves = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    if (!moves[event.key] || !startCell || !state || state.finished) return;
+    event.preventDefault();
+    const [dx, dy] = moves[event.key];
+    let x = startCell.x + dx;
+    let y = startCell.y + dy;
+    while (x >= 0 && y >= 0 && x < state.width && y < state.height
+      && !Game.isCellAllowed(x, y, state.width, state.height, state.shape)) {
+      x += dx;
+      y += dy;
+    }
+    if (x < 0 || y < 0 || x >= state.width || y >= state.height) return;
+    startCell = { x, y };
+    renderGame();
+    focusKeyboardInput();
   });
   elements.moveForm.addEventListener('submit', placeWord);
   elements.cancelMoveButton.addEventListener('click', clearDraft);

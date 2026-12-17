@@ -159,11 +159,6 @@ h1 em { color: var(--green); font-style: normal; }
 .cell--void { visibility: hidden; pointer-events: none; }
 .cell-letter { position: relative; z-index: 1; }
 .cell-cross-mark { position: absolute; top: 2px; right: 3px; width: 4px; height: 4px; border-radius: 50%; background: #be8d32; }
-.board-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; padding-top: 15px; color: #87938a; font-size: 9px; }
-.board-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend-swatch { display: inline-block; width: 8px; height: 8px; border: 1px solid #d2ded2; border-radius: 2px; background: #e9f1e7; }
-.swatch-preview { border-color: #a6c8af; background: #dcebdd; }
-.swatch-cross { border-color: #d4a84e; background: #fff0c8; }
 
 .move-card { padding: 20px; }
 .move-card-heading { align-items: center; margin-bottom: 17px; }
@@ -286,7 +281,6 @@ h1 em { color: var(--green); font-style: normal; }
   .board-card { padding: 11px 8px; }
   .board-card-top { padding: 0 5px; }
   .board-coordinate-note { max-width: 110px; text-align: right; font-size: 8px; }
-  .board-legend { gap: 10px; font-size: 8px; }
   .move-card { padding: 15px 13px; }
   .move-preview-row { align-items: flex-start; flex-direction: column; }
   .preview-metrics { width: 100%; justify-content: flex-end; }
@@ -444,4 +438,32 @@ h1 em { color: var(--green); font-style: normal; }
   .board-card { padding: 11px 8px; }
   .move-card { padding: 15px 13px; }
   .finish-panel { padding: 12px; }
+}
+
+
+/* Invisible but focusable keyboard target for typing directly after tapping a board cell.
+   Fixed positioning prevents mobile browsers from scrolling down to the menu input. */
+.keyboard-capture {
+  position: fixed !important;
+  top: env(safe-area-inset-top, 0px) !important;
+  left: 0 !important;
+  z-index: 2147483647 !important;
+  display: block !important;
+  width: 12px !important;
+  height: 28px !important;
+  min-width: 12px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  opacity: .01 !important;
+  color: transparent !important;
+  background: transparent !important;
+  caret-color: transparent !important;
+  box-shadow: none !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  pointer-events: none !important;
 }
