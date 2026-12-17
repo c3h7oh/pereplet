@@ -195,7 +195,7 @@
     elements.dimensionsField.classList.toggle('dimensions-field--fixed', isTree);
     elements.dimensionsHint.textContent = isTree
       ? `Фиксированный размер дерева: ${Game.TREE_WIDTH} × ${Game.TREE_HEIGHT}.`
-      : 'Размер по ширине и высоте задаётся отдельно; верхней программной границы нет.';
+      : '';
   }
 
   function setDirection(nextDirection) {
@@ -205,6 +205,16 @@
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
     });
+  }
+
+  // Фокусируем поле ввода, не заставляя мобильный браузер прокручивать страницу к нему.
+  // Это позволяет печатать сразу после выбора клетки и не терять игровое поле из виду.
+  function focusWordInput() {
+    try {
+      elements.wordInput.focus({ preventScroll: true });
+    } catch (error) {
+      elements.wordInput.focus();
+    }
   }
 
   function startGame(event) {
@@ -254,12 +264,13 @@
     finishArmed = false;
     elements.finishHint.classList.add('hidden');
     elements.finishGameButton.textContent = 'Завершить игру';
+    elements.finishGameButton.classList.remove('is-armed');
     elements.setupScreen.classList.add('hidden');
     elements.gameScreen.classList.remove('hidden');
     elements.newGameButton.classList.remove('hidden');
     renderGame();
     startClock();
-    elements.wordInput.focus();
+    focusWordInput();
   }
 
   function currentValidation() {
@@ -427,7 +438,7 @@
   function renderHistory() {
     elements.historyCount.textContent = String(state.words.length);
     if (!state.words.length) {
-      elements.historyList.innerHTML = '<p class="empty-history">Пока никто не ходил.<br>Первое слово задаст начало сети.</p>';
+      elements.historyList.innerHTML = '<p class="empty-history">Пока никто не ходил.</p>';
       return;
     }
 
@@ -473,7 +484,7 @@
     elements.wordInput.value = '';
     startCell = null;
     renderGame();
-    elements.wordInput.focus();
+    focusWordInput();
   }
 
   function placeWord(event) {
@@ -500,8 +511,9 @@
     finishArmed = false;
     elements.finishHint.classList.add('hidden');
     elements.finishGameButton.textContent = 'Завершить игру';
+    elements.finishGameButton.classList.remove('is-armed');
     renderGame();
-    elements.wordInput.focus();
+    focusWordInput();
   }
 
   function armOrFinishGame() {
@@ -509,6 +521,7 @@
     if (!finishArmed) {
       finishArmed = true;
       elements.finishGameButton.textContent = 'Подтвердить завершение';
+      elements.finishGameButton.classList.add('is-armed');
       elements.finishHint.classList.remove('hidden');
       return;
     }
@@ -518,6 +531,7 @@
     finishArmed = false;
     elements.finishHint.classList.add('hidden');
     elements.finishGameButton.textContent = 'Партия завершена';
+    elements.finishGameButton.classList.remove('is-armed');
     renderGame();
     showResults();
   }
@@ -614,7 +628,7 @@
     renderGame();
     // После выбора начальной клетки сразу переводим курсор в поле слова:
     // игрок может просто печатать, не нажимая на отдельный input.
-    elements.wordInput.focus();
+    focusWordInput();
   });
 
   elements.boardGrid.addEventListener('keydown', moveKeyboardFocus);
@@ -632,6 +646,7 @@
     finishArmed = false;
     elements.finishHint.classList.add('hidden');
     elements.finishGameButton.textContent = 'Завершить игру';
+    elements.finishGameButton.classList.remove('is-armed');
   });
   elements.closeResultsButton.addEventListener('click', () => elements.finishModal.classList.add('hidden'));
   elements.playAgainButton.addEventListener('click', showSetup);
