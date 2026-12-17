@@ -14,11 +14,10 @@ assert.doesNotMatch(html, /Первое слово задаст начало с�
 assert.doesNotMatch(html, /board-legend/u);
 assert.doesNotMatch(css, /\.board-legend\b|\.legend-swatch\b/u);
 assert.match(html, /L — длина слова, X — количество пересечений/u);
-assert.match(html, /id="board-keyboard-input"[^>]*class="keyboard-capture"/u);
-assert.match(app, /input\.focus\(\{ preventScroll: true \}\)/u);
-assert.match(app, /elements\.keyboardInput\.addEventListener\('input', syncKeyboardInputToWordField\)/u);
-assert.doesNotMatch(app, /elements\.wordInput\.focus\(/u);
-assert.doesNotMatch(app, /focusWordInput/u);
-assert.match(css, /\.keyboard-capture\s*\{[^}]*position:\s*fixed/u);
+assert.doesNotMatch(html, /board-keyboard-input|keyboard-capture/u);
+assert.doesNotMatch(app, /keyboardInput|focusKeyboardInput|syncKeyboardInputToWordField/u);
+assert.match(app, /function focusWordInput\(\)[\s\S]*?elements\.wordInput\.focus\(\{ preventScroll: true \}\)/u);
+assert.match(app, /elements\.wordInput\.addEventListener\('input', \(\) => renderGame\(\)\)/u);
+assert.doesNotMatch(css, /keyboard-capture/u);
 
 console.log('All UI regression tests passed.');
