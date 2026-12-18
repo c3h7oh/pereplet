@@ -54,12 +54,22 @@ assert.equal(twoCrossings.preview.score, 6);
 // Illegal geometry and word changes are rejected.
 assert.equal(Game.validateMove(state, 'ЛЕС', 7, 7, 'horizontal').valid, false, 'word without a crossing');
 assert.equal(Game.validateMove(state, 'ДАМ', 3, 3, 'vertical').valid, false, 'mismatched crossing letter');
-assert.equal(Game.validateMove(state, 'ИК', 5, 4, 'horizontal').valid, false, 'appending to a placed word');
+assert.equal(Game.validateMove(state, 'ИК', 5, 4, 'horizontal').valid, false, 'word still needs a crossing');
 assert.equal(Game.validateMove(state, 'КОТ', 2, 4, 'horizontal').valid, false, 'same-direction overlap');
-assert.equal(Game.validateMove(state, 'ДОМ', 3, 3, 'vertical').valid, false, 'overlap / extension');
+assert.equal(Game.validateMove(state, 'ДОМ', 3, 3, 'vertical').valid, false, 'same-direction overlap');
 assert.equal(Game.validateMove(state, 'КОТ', 9, 0, 'horizontal').valid, false, 'out of bounds');
 assert.equal(Game.validateMove(state, 'КНИ ГА', 0, 0, 'horizontal').valid, false, 'spaces in word');
 assert.equal(Game.validateMove(state, 'BOOK', 0, 0, 'horizontal').valid, false, 'non-Russian letters');
+
+// A word may begin directly beside another word, provided it crosses a different word.
+let adjacentWords = createState();
+adjacentWords = play(adjacentWords, 'КОШКА', 2, 5, 'horizontal');
+adjacentWords = play(adjacentWords, 'СОБАКА', 3, 4, 'vertical');
+adjacentWords = play(adjacentWords, 'АНАЛИТ', 3, 7, 'horizontal');
+adjacentWords = play(adjacentWords, 'ГОСТ', 8, 4, 'vertical');
+const adjacentCrossing = Game.validateMove(adjacentWords, 'ПОТ', 7, 5, 'horizontal');
+assert.equal(adjacentCrossing.valid, true, adjacentCrossing.reason);
+assert.equal(adjacentCrossing.preview.intersections, 1);
 
 // Rectangular boards have independent dimensions and no UI-imposed 20-cell ceiling.
 const wideBoard = Game.createGame({
