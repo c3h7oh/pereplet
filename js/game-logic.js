@@ -133,6 +133,14 @@
         crossingCoefficient: Number(options.scoring?.crossingCoefficient ?? 1),
         crossingPower: Number(options.scoring?.crossingPower ?? 2)
       },
+      taskBonus: Number(options.taskBonus ?? 5),
+      tasks: (options.tasks || []).map((task, index) => ({
+        id: task.id ?? index + 1,
+        category: String(task.category || ''),
+        text: String(task.text || ''),
+        completedBy: null,
+        completedMoveId: null
+      })),
       players,
       board: Object.create(null),
       words: [],
@@ -263,18 +271,25 @@
     };
   }
 
-  function commitMove(state, rawWord, startX, startY, orientation) {
+  function commitMove(state, rawWord, startX, startY, orientation, taskId = null) {
     const validation = validateMove(state, rawWord, startX, startY, orientation);
     if (!validation.valid) return { ok: false, validation, state };
+    if (taskId !== null && !(state.tasks || []).some(task => task.id === taskId && !task.completedBy)) {
+      const taskError = { ...validation, valid: false, reason: 'Это задание уже выполнено или недоступно.', errors: ['Это задание уже выполнено или недоступно.'] };
+      return { ok: false, validation: taskError, state };
+    }
 
     const next = {
       ...state,
       players: state.players.map(player => ({ ...player })),
       board: Object.assign(Object.create(null), state.board),
-      words: [...state.words]
+      words: [...state.words],
+      tasks: (state.tasks || []).map(task => ({ ...task }))
     };
 
     const player = next.players[next.currentPlayerIndex];
+    const selectedTask = taskId === null ? null : next.tasks.find(task => task.id === taskId && !task.completedBy);
+    const taskPoints = selectedTask ? next.taskBonus : 0;
     const move = {
       id: next.words.length + 1,
       text: validation.word,
@@ -284,7 +299,10 @@
       length: validation.word.length,
       intersections: validation.preview.intersections,
       intersectedWordIds: [...validation.preview.intersectedWordIds],
-      score: validation.preview.score,
+      baseScore: validation.preview.score,
+      task: selectedTask ? selectedTask.text : null,
+      taskPoints,
+      score: Math.round((validation.preview.score + taskPoints + Number.EPSILON) * 100) / 100,
       playerId: player.id,
       playerName: player.name,
       turn: next.turn,
@@ -298,6 +316,10 @@
     }
 
     next.words.push(move);
+    if (selectedTask) {
+      selectedTask.completedBy = player.id;
+      selectedTask.completedMoveId = move.id;
+    }
     player.score = Math.round((player.score + move.score + Number.EPSILON) * 100) / 100;
     next.intersections += move.intersections;
     next.currentPlayerIndex = (next.currentPlayerIndex + 1) % next.players.length;

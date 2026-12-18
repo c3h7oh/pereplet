@@ -41,13 +41,19 @@
     letterCoefficient: $('#letter-coefficient'),
     crossingCoefficient: $('#crossing-coefficient'),
     crossingPower: $('#crossing-power'),
+    taskBonus: $('#task-bonus'),
+    taskCount: $('#task-count'),
     boardGrid: $('#board-grid'),
     boardCaption: $('#board-caption'),
     moveForm: $('#move-form'),
     wordInput: $('#word-input'),
     directionButtons: [...document.querySelectorAll('.direction-button')],
     moveMessage: $('#move-message'),
+    previewLength: $('#preview-length'),
     previewCrossings: $('#preview-crossings'),
+    previewTaskStatus: $('#preview-task-status'),
+    tasksList: $('#tasks-list'),
+    tasksProgress: $('#tasks-progress'),
     previewScore: $('#preview-score'),
     commitMoveButton: $('#commit-move-button'),
     cancelMoveButton: $('#cancel-move-button'),
@@ -79,6 +85,7 @@
   let direction = 'horizontal';
   let startCell = null;
   let finishArmed = false;
+  let selectedTaskId = null;
   let clockHandle = null;
 
   function format(value) {
@@ -104,11 +111,43 @@
     return ({ rectangle: 'Прямоугольник', circle: 'Круг', heart: 'Сердце', tree: 'Дерево' })[shape] || 'Прямоугольник';
   }
 
-  function scoringFormula(scoring) {
+  function scoringFormula(scoring, taskBonus = 5) {
     const a = format(scoring.letterCoefficient);
     const b = format(scoring.crossingCoefficient);
     const p = format(scoring.crossingPower);
-    return `S = ${a} × L + ${b} × X^${p}`;
+    return `S = ${a} × L + ${b} × X^${p} + ${format(taskBonus)} × Q`;
+  }
+
+  function chooseTasks(count) {
+    const categories = (window.WordGridTasks || []).map(category => ({
+      name: category.name,
+      questions: [...category.questions]
+    }));
+    const shuffle = array => {
+      for (let i = array.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    };
+    shuffle(categories);
+    const selected = [];
+    categories.forEach(category => {
+      if (selected.length >= count || !category.questions.length) return;
+      const uniqueQuestions = category.questions.filter(text => !selected.some(item => item.text === text));
+      if (!uniqueQuestions.length) return;
+      const chosen = uniqueQuestions[Math.floor(Math.random() * uniqueQuestions.length)];
+      category.questions.splice(category.questions.indexOf(chosen), 1);
+      selected.push({ category: category.name, text: chosen });
+    });
+    const remaining = [];
+    const selectedTexts = new Set(selected.map(task => task.text));
+    categories.forEach(category => category.questions.forEach(text => {
+      if (!selectedTexts.has(text)) remaining.push({ category: category.name, text });
+    }));
+    shuffle(remaining);
+    while (selected.length < count && remaining.length) selected.push(remaining.pop());
+    return selected.map((task, index) => ({ id: index + 1, ...task }));
   }
 
   function formatDuration(milliseconds) {
@@ -235,7 +274,7 @@
       const avatarId = Number(avatarSelect.value);
       const avatar = AVATARS[avatarId] || AVATARS[0];
       players.push({
-        name: nameInput.value.trim() || `Игрок ${i}`,
+        name: nameInput.value.trim() || nameInput.placeholder || `Игрок ${i}`,
         avatarId,
         avatar: avatar.face,
         avatarColor: avatar.color
@@ -247,14 +286,23 @@
       crossingCoefficient: Number(elements.crossingCoefficient.value),
       crossingPower: Number(elements.crossingPower.value)
     };
+    const taskBonus = Number(elements.taskBonus.value);
+    const taskCount = Number(elements.taskCount.value);
+    if (!Number.isSafeInteger(taskCount) || taskCount < 0 || taskCount > 400
+      || !Number.isFinite(taskBonus) || taskBonus < 0) {
+      window.alert('Количество заданий должно быть от 0 до 400, а баллы за задание — неотрицательным числом.');
+      return;
+    }
     if (Object.values(scoring).some(value => !Number.isFinite(value) || value < 0)
       || scoring.crossingPower < 1 || scoring.crossingPower > 5) {
       window.alert('Проверьте параметры начисления очков. Коэффициенты не могут быть отрицательными, степень — от 1 до 5.');
       return;
     }
 
-    state = Game.createGame({ width, height, shape, players, scoring });
+    const tasks = chooseTasks(taskCount);
+    state = Game.createGame({ width, height, shape, players, scoring, tasks, taskBonus });
     startCell = null;
+    selectedTaskId = null;
     elements.wordInput.value = '';
     setDirection('horizontal');
     finishArmed = false;
@@ -379,7 +427,9 @@
   function renderMovePreview(validation) {
     const rawWord = elements.wordInput.value.trim();
     elements.moveMessage.classList.remove('is-valid', 'is-invalid');
+    elements.previewLength.textContent = rawWord ? String(rawWord.length) : '—';
     elements.previewCrossings.textContent = '—';
+    elements.previewTaskStatus.textContent = selectedTaskId === null ? 'Нет' : 'Выбрано';
     elements.previewScore.textContent = '—';
     elements.commitMoveButton.disabled = true;
 
@@ -397,8 +447,12 @@
     }
 
     if (validation.preview) {
+      elements.previewLength.textContent = String(validation.word.length);
       elements.previewCrossings.textContent = String(validation.preview.intersections);
-      elements.previewScore.textContent = format(validation.preview.score);
+      const taskBonus = selectedTaskId !== null ? state.taskBonus : 0;
+      elements.previewTaskStatus.textContent = selectedTaskId !== null
+        ? (validation.valid ? `Да (+${format(taskBonus)})` : 'Выбрано') : 'Нет';
+      elements.previewScore.textContent = format(validation.preview.score + (validation.valid ? taskBonus : 0));
     }
 
     if (validation.valid) {
@@ -409,6 +463,25 @@
       elements.moveMessage.textContent = validation.reason;
       elements.moveMessage.classList.add('is-invalid');
     }
+  }
+
+  function renderTasks() {
+    if (!state?.tasks) return;
+    const completed = state.tasks.filter(task => task.completedBy).length;
+    elements.tasksProgress.textContent = `${completed}/${state.tasks.length}`;
+    elements.tasksList.innerHTML = '';
+    if (!state.tasks.length) {
+      elements.tasksList.innerHTML = '<p class="empty-history">В этой партии нет заданий.</p>';
+      return;
+    }
+    state.tasks.forEach(task => {
+      const done = Boolean(task.completedBy);
+      const selected = selectedTaskId === task.id && !done;
+      const row = document.createElement('label');
+      row.className = `task-item${done ? ' is-completed' : ''}${selected ? ' is-selected' : ''}`;
+      row.innerHTML = `<input type="checkbox" data-task-id="${task.id}" ${done || selected ? 'checked' : ''} ${done || state.finished ? 'disabled' : ''}><span class="task-copy"><span class="task-text">${escapeHtml(task.text)}</span><small>${escapeHtml(task.category)}</small></span><strong class="task-points">+${format(state.taskBonus)}</strong>`;
+      elements.tasksList.appendChild(row);
+    });
   }
 
   function renderPlayers() {
@@ -447,7 +520,7 @@
         <span class="history-number">${String(move.turn).padStart(2, '0')}</span>
         <span>
           <span class="history-word">${escapeHtml(move.text)}</span>
-          <span class="history-player">${escapeHtml(player?.avatar || '')} ${escapeHtml(move.playerName)} · ${move.intersections} ${plural(move.intersections, 'пересечение', 'пересечения', 'пересечений')}</span>
+          <span class="history-player">${escapeHtml(player?.avatar || '')} ${escapeHtml(move.playerName)} · ${move.intersections} ${plural(move.intersections, 'пересечение', 'пересечения', 'пересечений')}${move.task ? ` · ${escapeHtml(move.task)}` : ''}</span>
         </span>
         <strong class="history-points">+${format(move.score)}</strong>`;
       elements.historyList.appendChild(item);
@@ -462,9 +535,10 @@
     elements.currentPlayerLabel.textContent = state.finished ? 'Игра окончена' : state.players[state.currentPlayerIndex].name;
     elements.statWords.textContent = String(state.words.length);
     elements.statCrossings.textContent = String(state.intersections);
-    elements.formulaCurrent.textContent = scoringFormula(state.scoring);
+    elements.formulaCurrent.textContent = scoringFormula(state.scoring, state.taskBonus);
     renderBoard(validation);
     renderMovePreview(validation);
+    renderTasks();
     renderPlayers();
     renderHistory();
     updateClock();
@@ -492,7 +566,7 @@
       return;
     }
 
-    const result = Game.commitMove(state, elements.wordInput.value, startCell.x, startCell.y, direction);
+    const result = Game.commitMove(state, elements.wordInput.value, startCell.x, startCell.y, direction, selectedTaskId);
     if (!result.ok) {
       renderGame();
       elements.moveMessage.textContent = result.validation.reason;
@@ -504,6 +578,7 @@
     state = result.state;
     elements.wordInput.value = '';
     startCell = null;
+    selectedTaskId = null;
     finishArmed = false;
     elements.finishHint.classList.add('hidden');
     elements.finishGameButton.textContent = 'Завершить игру';
@@ -560,7 +635,7 @@
         const row = document.createElement('div');
         row.className = 'final-history-row';
         const player = state.players.find(entry => entry.id === move.playerId);
-        row.innerHTML = `<span class="final-history-turn">${String(move.turn).padStart(2, '0')}</span><span class="final-history-word">${escapeHtml(move.text)}<small>${escapeHtml(player?.avatar || '')} ${escapeHtml(move.playerName)} · ${move.intersections} ${plural(move.intersections, 'пересечение', 'пересечения', 'пересечений')}</small></span><strong>+${format(move.score)}</strong>`;
+        row.innerHTML = `<span class="final-history-turn">${String(move.turn).padStart(2, '0')}</span><span class="final-history-word">${escapeHtml(move.text)}<small>${escapeHtml(player?.avatar || '')} ${escapeHtml(move.playerName)} · ${move.intersections} ${plural(move.intersections, 'пересечение', 'пересечения', 'пересечений')}${move.task ? ` · ${escapeHtml(move.task)}` : ''}</small></span><strong>+${format(move.score)}</strong>`;
         elements.finalHistoryList.appendChild(row);
       });
     }
@@ -603,6 +678,15 @@
   elements.setupForm.addEventListener('submit', startGame);
   elements.newGameButton.addEventListener('click', beginNewGame);
   elements.wordInput.addEventListener('input', () => renderGame());
+  elements.tasksList.addEventListener('change', event => {
+    const checkbox = event.target.closest('[data-task-id]');
+    if (!checkbox || !state || state.finished) return;
+    const taskId = Number(checkbox.dataset.taskId);
+    const task = state.tasks.find(item => item.id === taskId);
+    if (!task || task.completedBy) return;
+    selectedTaskId = checkbox.checked ? taskId : null;
+    renderGame();
+  });
 
   elements.directionButtons.forEach(button => {
     button.addEventListener('click', () => {
