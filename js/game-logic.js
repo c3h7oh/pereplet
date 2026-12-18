@@ -233,16 +233,6 @@
       });
     }
 
-    const before = getCell(state, startX - dx, startY - dy);
-    const after = getCell(state, startX + dx * word.length, startY + dy * word.length);
-    for (const [label, cell] of [['перед началом', before], ['после конца', after]]) {
-      if (!cell) continue;
-      const extendsWord = cell.wordIds.some(wordId => {
-        const previousWord = state.words.find(item => item.id === wordId);
-        return previousWord && previousWord.orientation === orientation;
-      });
-      if (extendsWord) errors.push(`Нельзя дописывать буквы к ранее размещённому слову (${label} слова).`);
-    }
 
     const intersectedWordIds = [...intersected.keys()];
     if (state.words.length > 0 && intersectedWordIds.length === 0) {

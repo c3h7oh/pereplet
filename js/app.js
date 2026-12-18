@@ -345,6 +345,47 @@
     button.style.backgroundImage = `linear-gradient(135deg, ${stops})`;
   }
 
+function applyIntersectionColors(button, existing) {
+  const linkedWords = (existing.wordIds || [])
+    .map(id => state.words.find(word => word.id === id))
+    .filter(Boolean);
+
+  const horizontal = linkedWords.find(
+    word => word.orientation === 'horizontal'
+  );
+
+  const vertical = linkedWords.find(
+    word => word.orientation === 'vertical'
+  );
+
+  if (!horizontal || !vertical) return false;
+
+  const horizontalPlayer = state.players.find(
+    player => player.id === horizontal.playerId
+  );
+
+  const verticalPlayer = state.players.find(
+    player => player.id === vertical.playerId
+  );
+
+  if (!horizontalPlayer || !verticalPlayer) return false;
+
+  button.classList.add('cell--player-colored');
+
+  button.style.backgroundColor = 'transparent';
+  button.style.backgroundImage = `
+    conic-gradient(
+      from -45deg,
+      ${verticalPlayer.avatarColor} 0deg 90deg,
+      ${horizontalPlayer.avatarColor} 90deg 180deg,
+      ${verticalPlayer.avatarColor} 180deg 270deg,
+      ${horizontalPlayer.avatarColor} 270deg 360deg
+    )
+  `;
+
+  return true;
+}
+
   function renderBoard(validation) {
     const previewCells = validation?.preview?.cells || [];
     const previewByIndex = new Map(previewCells
@@ -385,9 +426,16 @@
 
         if (!allowed) button.classList.add('cell--void');
         if (existing) {
-          button.classList.add('cell--occupied');
-          if (!preview || preview.status === 'intersection') applyPlayerCellColor(button, playerColorsForCell(existing));
-        }
+  button.classList.add('cell--occupied');
+  
+  const isIntersection = (existing.wordIds || []).length > 1;
+  
+  if (isIntersection && applyIntersectionColors(button, existing)) {
+    // Используем отдельную окраску пересечения.
+  } else if (!preview || preview.status === 'intersection') {
+    applyPlayerCellColor(button, playerColorsForCell(existing));
+  }
+}
         if (startCell && startCell.x === x && startCell.y === y) button.classList.add('cell--selected');
 
         let displayedLetter = existing?.letter || '';
@@ -422,7 +470,149 @@
       }
     }
     elements.boardGrid.appendChild(fragment);
+    renderWordConnections();
   }
+
+  function darkenColor(hex, amount = 0.20) {
+    const match = String(hex || '').match(/^#([0-9a-f]{6})$/i);
+    if (!match) return hex || '#aeb9ad';
+    const value = match[1];
+    const channels = [0, 2, 4].map(index => parseInt(value.slice(index, index + 2), 16));
+    return '#' + channels.map(channel => Math.round(channel * (1 - amount))
+      .toString(16).padStart(2, '0')).join('');
+  }
+
+function renderWordConnections() {
+  if (!state?.words?.length) return;
+
+  const gridRect = elements.boardGrid.getBoundingClientRect();
+  if (!gridRect.width || !gridRect.height) return;
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+
+  svg.setAttribute('class', 'word-connections');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('viewBox', `0 0 ${gridRect.width} ${gridRect.height}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+
+  const cellSize =
+    Number.parseFloat(
+      getComputedStyle(elements.boardGrid)
+        .getPropertyValue('--board-cell-size')
+    ) || 40;
+
+  function addLine(x1, y1, x2, y2, color, width) {
+    const line = document.createElementNS(svgNS, 'line');
+
+    line.setAttribute('x1', String(x1));
+    line.setAttribute('y1', String(y1));
+    line.setAttribute('x2', String(x2));
+    line.setAttribute('y2', String(y2));
+    line.setAttribute('stroke', color);
+    line.setAttribute('stroke-width', String(width));
+    line.setAttribute('stroke-linecap', 'round');
+
+    svg.appendChild(line);
+  }
+
+  state.words.forEach(word => {
+    const player = state.players.find(
+      item => item.id === word.playerId
+    );
+
+    if (!player) return;
+
+    const horizontal = word.orientation === 'horizontal';
+    const cells = [];
+
+    // Получаем координаты всех клеток слова.
+    for (let i = 0; i < word.length; i++) {
+      const x = word.x + (horizontal ? i : 0);
+      const y = word.y + (horizontal ? 0 : i);
+
+      const cell = elements.boardGrid.querySelector(
+        `[data-x="${x}"][data-y="${y}"]`
+      );
+
+      if (!cell) return;
+
+      const rect = cell.getBoundingClientRect();
+
+      cells.push({
+        left: rect.left - gridRect.left,
+        right: rect.right - gridRect.left,
+        top: rect.top - gridRect.top,
+        bottom: rect.bottom - gridRect.top,
+        cx: rect.left + rect.width / 2 - gridRect.left,
+        cy: rect.top + rect.height / 2 - gridRect.top
+      });
+    }
+
+    if (!cells.length) return;
+
+    const first = cells[0];
+    const last = cells[cells.length - 1];
+
+    // 1. Линия, соединяющая буквы слова.
+    const wordColor = darkenColor(player.avatarColor, 0.20);
+
+    addLine(
+      first.cx,
+      first.cy,
+      last.cx,
+      last.cy,
+      wordColor,
+      cellSize * 0.1
+    );
+
+    // 2. Границы по краям слова.
+    const boundaryColor = '#858d87';
+    const boundaryWidth = 2.2;
+
+    if (horizontal) {
+      // Слева и справа от горизонтального слова.
+      addLine(
+        first.left - 2,
+        first.top + 2,
+        first.left - 2,
+        first.bottom - 2,
+        boundaryColor,
+        boundaryWidth
+      );
+
+      addLine(
+        last.right + 2,
+        last.top + 2,
+        last.right + 2,
+        last.bottom - 2,
+        boundaryColor,
+        boundaryWidth
+      );
+    } else {
+      // Сверху и снизу от вертикального слова.
+      addLine(
+        first.left + 2,
+        first.top - 2,
+        first.right - 2,
+        first.top - 2,
+        boundaryColor,
+        boundaryWidth
+      );
+
+      addLine(
+        last.left + 2,
+        last.bottom + 2,
+        last.right - 2,
+        last.bottom + 2,
+        boundaryColor,
+        boundaryWidth
+      );
+    }
+  });
+
+  elements.boardGrid.appendChild(svg);
+}
 
   function renderMovePreview(validation) {
     const rawWord = elements.wordInput.value.trim();
