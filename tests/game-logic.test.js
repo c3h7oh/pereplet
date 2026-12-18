@@ -115,4 +115,22 @@ for (const shape of ['circle', 'heart']) {
   assert.ok(allowed > 0 && allowed < 100, `${shape} mask should be non-empty and non-rectangular`);
 }
 
+// Optional tasks award a configurable bonus once and are stored in the move history.
+let taskState = Game.createGame({
+  size: 10,
+  players: [{ name: 'Фуджикура' }, { name: 'Анритсу' }],
+  taskBonus: 7,
+  tasks: [{ id: 1, category: 'Тематические категории', text: 'Назови животное.' }]
+});
+const taskMove = Game.commitMove(taskState, 'КОТ', 2, 4, 'horizontal', 1);
+assert.equal(taskMove.ok, true);
+assert.equal(taskMove.move.score, 10, 'first word 3 points + 7 task points');
+assert.equal(taskMove.move.task, 'Назови животное.');
+assert.equal(taskMove.state.tasks[0].completedBy, 1);
+assert.equal(taskMove.state.players[0].score, 10);
+const repeatedTaskMove = Game.commitMove(taskMove.state, 'ДОЖ', 3, 3, 'vertical', 1);
+assert.equal(repeatedTaskMove.ok, false, 'a completed task cannot be completed again');
+assert.match(repeatedTaskMove.validation.reason, /уже выполнено/u);
+assert.equal(taskMove.state.tasks[0].completedBy, 1, 'completed task remains completed');
+
 console.log('All game-logic tests passed.');
