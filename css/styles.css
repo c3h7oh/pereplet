@@ -483,3 +483,19 @@ h1 em { color: var(--green); font-style: normal; }
 .history-player { overflow-wrap: anywhere; line-height: 1.35; }
 .final-history-word { min-width: 0; overflow-wrap: anywhere; }
 .final-history-word small { line-height: 1.35; }
+
+/* Word paths are drawn behind the opaque cell tiles. */
+.board-grid { position: relative; }
+.word-connections {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.board-grid > :not(.word-connections) {
+  position: relative;
+  z-index: 1;
+}
