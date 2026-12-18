@@ -7,6 +7,7 @@
   <title>Переплёт — словесная игра</title>
   <link rel="stylesheet" href="css/styles.css">
   <script defer src="js/game-logic.js"></script>
+  <script defer src="js/tasks-data.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -72,7 +73,7 @@
           <div id="player-name-fields" class="player-name-fields">
             <div class="field player-name-field" data-player-field="1">
               <label class="field-label" for="player1-name">Игрок 1</label>
-              <input id="player1-name" type="text" name="player1" maxlength="20" value="Игрок 1" autocomplete="off">
+              <input id="player1-name" type="text" name="player1" maxlength="20" value="" placeholder="Фуджикура" autocomplete="off">
               <label class="field-label avatar-label" for="player1-avatar">Аватар</label>
               <div class="avatar-control">
                 <span class="avatar-preview" data-avatar-preview="1" aria-hidden="true">(＾▽＾)</span>
@@ -81,7 +82,7 @@
             </div>
             <div class="field player-name-field" data-player-field="2">
               <label class="field-label" for="player2-name">Игрок 2</label>
-              <input id="player2-name" type="text" name="player2" maxlength="20" value="Игрок 2" autocomplete="off">
+              <input id="player2-name" type="text" name="player2" maxlength="20" value="" placeholder="Анритсу" autocomplete="off">
               <label class="field-label avatar-label" for="player2-avatar">Аватар</label>
               <div class="avatar-control">
                 <span class="avatar-preview" data-avatar-preview="2" aria-hidden="true">(¬‿¬)</span>
@@ -90,7 +91,7 @@
             </div>
             <div class="field player-name-field is-hidden" data-player-field="3">
               <label class="field-label" for="player3-name">Игрок 3</label>
-              <input id="player3-name" type="text" name="player3" maxlength="20" value="Игрок 3" autocomplete="off" disabled>
+              <input id="player3-name" type="text" name="player3" maxlength="20" value="" placeholder="Ригол" autocomplete="off" disabled>
               <label class="field-label avatar-label" for="player3-avatar">Аватар</label>
               <div class="avatar-control">
                 <span class="avatar-preview" data-avatar-preview="3" aria-hidden="true">(ᵔᴥᵔ)</span>
@@ -99,7 +100,7 @@
             </div>
             <div class="field player-name-field is-hidden" data-player-field="4">
               <label class="field-label" for="player4-name">Игрок 4</label>
-              <input id="player4-name" type="text" name="player4" maxlength="20" value="Игрок 4" autocomplete="off" disabled>
+              <input id="player4-name" type="text" name="player4" maxlength="20" value="" placeholder="Сантек" autocomplete="off" disabled>
               <label class="field-label avatar-label" for="player4-avatar">Аватар</label>
               <div class="avatar-control">
                 <span class="avatar-preview" data-avatar-preview="4" aria-hidden="true">(=^･ω･^=)</span>
@@ -122,8 +123,18 @@
               <span class="field-label">Степень (p)</span>
               <input id="crossing-power" type="number" min="1" max="5" step="1" value="2">
             </label>
+            <label class="field">
+              <span class="field-label">За задание</span>
+              <input id="task-bonus" type="number" min="0" max="1000" step="1" value="5">
+            </label>
           </div>
-          <p class="formula-note">Формула: <strong>S = a × L + b × X<sup>p</sup></strong>. L — длина слова, X — количество пересечений. По умолчанию: S = L + X².</p>
+          <div class="task-settings-row">
+            <label class="field">
+              <span class="field-label">Количество заданий</span>
+              <input id="task-count" type="number" min="0" max="400" step="1" value="8">
+            </label>
+          </div>
+          <p class="formula-note">Формула: <strong>S = a × L + b × X<sup>p</sup> + T × Q</strong>. L — длина слова, X — количество пересечений, T — баллы за задание, Q = 1 при выполнении задания (иначе 0). По умолчанию: S = L + X² + 5 × Q.</p>
 
           <button class="button button-primary button-wide" type="submit">Начать игру <span aria-hidden="true">↗</span></button>
         </form>
@@ -198,13 +209,21 @@
               <div class="move-preview-row">
                 <div id="move-message" class="move-message" role="status">Введите слово и выберите начальную клетку.</div>
                 <div class="preview-metrics">
+                  <span><small>Длина слова</small><strong id="preview-length">—</strong></span>
                   <span><small>Пересечения</small><strong id="preview-crossings">—</strong></span>
-                  <span><small>Очки за ход</small><strong id="preview-score">—</strong></span>
+                  <span><small>Задание</small><strong id="preview-task-status">—</strong></span>
+                  <span class="preview-score-metric"><small>Очки за ход</small><strong id="preview-score">—</strong></span>
                 </div>
               </div>
-              <p id="formula-current" class="formula-current">S = 1 × L + 1 × X²</p>
+              <p id="formula-current" class="formula-current">S = 1 × L + 1 × X² + 5 × Q</p>
               <button id="commit-move-button" class="button button-primary button-wide" type="submit" disabled>Завершить ход <span aria-hidden="true">↗</span></button>
             </form>
+
+            <section class="side-card tasks-card">
+              <div class="side-card-heading"><div><span class="mini-label">ЗАДАНИЯ</span><h2>Дополнительные очки</h2></div><span id="tasks-progress" class="history-count">0/8</span></div>
+              <div id="tasks-list" class="tasks-list"><p class="empty-history">Задания появятся после начала партии.</p></div>
+              <p class="tasks-hint">В свой ход можно выполнить не более одного задания.</p>
+            </section>
 
             <section class="side-card score-card">
               <div class="side-card-heading">
