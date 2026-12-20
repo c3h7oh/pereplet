@@ -111,8 +111,15 @@
 
   function createGame(options) {
     const shape = options.shape || 'rectangle';
-    const width = shape === 'tree' ? TREE_WIDTH : (Number(options.width ?? options.size) || 10);
-    const height = shape === 'tree' ? TREE_HEIGHT : (Number(options.height ?? options.size) || 10);
+    const width = shape === 'tree' ? TREE_WIDTH : Number(options.width ?? options.size ?? 10);
+    const height = shape === 'tree' ? TREE_HEIGHT : Number(options.height ?? options.size ?? 10);
+    if (shape !== 'tree' && (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)
+      || width < 2 || height < 2 || width > 50 || height > 50)) {
+      throw new RangeError('Размер поля должен быть от 2 × 2 до 50 × 50 клеток.');
+    }
+    if (!Array.isArray(options.players) || options.players.length < 1 || options.players.length > 4) {
+      throw new RangeError('В игре должно быть от одного до четырёх игроков.');
+    }
     const players = (options.players || []).map((player, index) => ({
       id: index + 1,
       name: String(player.name || `Игрок ${index + 1}`).trim() || `Игрок ${index + 1}`,
@@ -171,7 +178,9 @@
 
     if (state.finished) errors.push('Игра уже завершена.');
     if (!word) errors.push('Введите слово.');
+    else if (word.length < 2) errors.push('Слово должно содержать не менее двух букв.');
     else if (!ALPHABET.test(word)) errors.push('Используйте только русские буквы (включая Ё), без пробелов и знаков.');
+    if (word && state.words.some(item => item.text === word)) errors.push('Это слово уже было сыграно в этой партии.');
     if (orientation !== 'horizontal' && orientation !== 'vertical') errors.push('Выберите горизонтальное или вертикальное направление.');
     if (!Number.isInteger(startX) || !Number.isInteger(startY)) errors.push('Сначала выберите начальную клетку на поле.');
     if (errors.length) return { valid: false, reason: errors[0], errors, word, preview: null };
@@ -301,8 +310,10 @@
 
     for (const cell of validation.preview.cells) {
       const key = cellKey(cell.x, cell.y, next.width);
-      if (!next.board[key]) next.board[key] = { letter: cell.letter, wordIds: [move.id] };
-      else next.board[key].wordIds.push(move.id);
+      const previousCell = next.board[key];
+      next.board[key] = previousCell
+        ? { letter: previousCell.letter, wordIds: [...previousCell.wordIds, move.id] }
+        : { letter: cell.letter, wordIds: [move.id] };
     }
 
     next.words.push(move);

@@ -11,13 +11,14 @@ vm.createContext(context);
 vm.runInContext(tasksSource, context);
 const categories = context.window.WordGridTasks;
 assert.equal(categories.length, 8, 'JSON source should provide eight categories');
-assert.ok(categories.every(category => category.questions.length === 50));
-assert.equal(categories.reduce((sum, category) => sum + category.questions.length, 0), 400);
+assert.equal(categories.reduce((sum, category) => sum + category.questions.length, 0), 393);
+const uniqueQuestions = new Set(categories.flatMap(category => category.questions));
+assert.equal(uniqueQuestions.size, 393, 'task prompts should not repeat across categories');
 for (const [id, nickname] of [[1,'Фуджикура'],[2,'Анритсу'],[3,'Ригол'],[4,'Сантек']]) {
   assert.match(html, new RegExp(`id="player${id}-name"[^>]*placeholder="${nickname}"`));
   assert.match(app, /nameInput\.value\.trim\(\) \|\| nameInput\.placeholder/u);
 }
-assert.match(html, /id="task-count"[^>]*value="8"/u);
+assert.match(html, /id="task-count"[^>]*max="393"[^>]*value="8"/u);
 assert.match(html, /id="task-bonus"[^>]*value="5"/u);
 assert.match(html, /id="preview-length"/u);
 assert.match(html, /id="preview-task-status"/u);
@@ -27,4 +28,5 @@ assert.match(app, /move\.task \?/u);
 assert.match(app, /escapeHtml\(move\.task\)/u);
 assert.match(app, /selectedTaskId !== null \? state\.taskBonus/u);
 assert.match(app, /selectedTaskId = checkbox\.checked \? taskId : null/u);
+assert.match(app, /remainingTexts = new Set\(\)/u);
 console.log('All task-system source tests passed.');

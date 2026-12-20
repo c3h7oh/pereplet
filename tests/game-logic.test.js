@@ -30,16 +30,23 @@ function play(state, word, x, y, orientation) {
 
 // First word can be placed without a crossing.
 let state = createState();
+assert.equal(Game.validateMove(state, 'Я', 2, 4, 'horizontal').valid, false, 'single-letter words are not accepted');
+assert.equal(Game.validateMove(state, 'ПЫЩЬ', 2, 4, 'horizontal').valid, true, 'invented Russian words remain allowed');
 state = play(state, 'КОТ', 2, 4, 'horizontal');
 assert.equal(state.words.length, 1);
 assert.equal(state.words[0].score, 3);
 
 // A perpendicular word with a matching letter crosses once: 3 + 1² = 4.
+const previousState = state;
+const previousCrossingIds = [...previousState.board['3,4'].wordIds];
 const oneCrossing = Game.commitMove(state, 'ДОМ', 3, 3, 'vertical');
 assert.equal(oneCrossing.ok, true, oneCrossing.validation.reason);
 assert.equal(oneCrossing.move.intersections, 1);
 assert.equal(oneCrossing.move.score, 4);
+assert.deepEqual(Array.from(previousState.board['3,4'].wordIds), previousCrossingIds, 'committing a move must not mutate the previous board');
+assert.deepEqual(Array.from(oneCrossing.state.board['3,4'].wordIds), [...previousCrossingIds, oneCrossing.move.id]);
 state = oneCrossing.state;
+assert.equal(Game.validateMove(state, 'КОТ', 2, 4, 'horizontal').valid, false, 'a word cannot be replayed');
 
 // The engine counts distinct previously placed words, not just occupied cells.
 let multi = createState();
@@ -82,6 +89,12 @@ assert.equal(Game.isCellAllowed(30, 6, 31, 7, 'rectangle'), true);
 assert.equal(Game.isCellAllowed(31, 6, 31, 7, 'rectangle'), false);
 assert.equal(Game.validateMove(wideBoard, 'КОТ', 28, 2, 'horizontal').valid, true);
 assert.equal(Game.validateMove(wideBoard, 'КОТ', 29, 2, 'horizontal').valid, false);
+assert.equal(Game.createGame({ width: 2, height: 2, players: [{ name: 'Минимум' }] }).width, 2);
+assert.equal(Game.createGame({ width: 50, height: 50, players: [{ name: 'Максимум' }] }).height, 50);
+assert.throws(() => Game.createGame({ width: 1, height: 10, players: [{ name: 'Слишком мало' }] }), error => error.name === 'RangeError');
+assert.throws(() => Game.createGame({ width: 51, height: 10, players: [{ name: 'Слишком много' }] }), error => error.name === 'RangeError');
+assert.throws(() => Game.createGame({ width: 0, height: 10, players: [{ name: 'Нулевой размер' }] }), error => error.name === 'RangeError');
+assert.throws(() => Game.createGame({ width: 10, height: 10, players: [] }), error => error.name === 'RangeError');
 
 // The tree has a fixed, connected silhouette with a broad foot and thin branch tips.
 const tree = Game.createGame({ shape: 'tree', players: [{ name: 'Древесный игрок' }] });

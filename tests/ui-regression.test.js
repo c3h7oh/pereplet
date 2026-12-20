@@ -17,7 +17,10 @@ assert.match(html, /L — длина слова, X — количество пе
 assert.doesNotMatch(html, /board-keyboard-input|keyboard-capture/u);
 assert.doesNotMatch(app, /keyboardInput|focusKeyboardInput|syncKeyboardInputToWordField/u);
 assert.match(app, /function focusWordInput\(\)[\s\S]*?elements\.wordInput\.focus\(\{ preventScroll: true \}\)/u);
-assert.match(app, /elements\.wordInput\.addEventListener\('input', \(\) => renderGame\(\)\)/u);
+assert.match(app, /elements\.wordInput\.addEventListener\('input', \(\) => renderGame\(\{ previewOnly: true \}\)\)/u);
+assert.doesNotMatch(html, /id="game-screen"[^>]*aria-live/u);
+assert.match(html, /id="move-message"[^>]*role="status"/u);
+assert.match(app, /new window\.ResizeObserver\(redraw\)/u);
 assert.doesNotMatch(css, /keyboard-capture/u);
 
 console.log('All UI regression tests passed.');

@@ -87,6 +87,9 @@
   let finishArmed = false;
   let selectedTaskId = null;
   let clockHandle = null;
+  let returnFocusAfterResults = null;
+  let displayedPreviewKeys = new Set();
+  const supportsFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? true;
 
   function format(value) {
     return Game.formatNumber(value);
@@ -141,9 +144,13 @@
       selected.push({ category: category.name, text: chosen });
     });
     const remaining = [];
+    const remainingTexts = new Set();
     const selectedTexts = new Set(selected.map(task => task.text));
     categories.forEach(category => category.questions.forEach(text => {
-      if (!selectedTexts.has(text)) remaining.push({ category: category.name, text });
+      if (!selectedTexts.has(text) && !remainingTexts.has(text)) {
+        remainingTexts.add(text);
+        remaining.push({ category: category.name, text });
+      }
     }));
     shuffle(remaining);
     while (selected.length < count && remaining.length) selected.push(remaining.pop());
@@ -193,6 +200,7 @@
     state = null;
     startCell = null;
     finishArmed = false;
+    if (supportsFinePointer) elements.boardShape.focus({ preventScroll: true });
   }
 
   function updateAvatarPreview(playerNumber) {
@@ -245,6 +253,7 @@
   // Возвращаем фокус обычному полю ввода слова.
   // Прокрутка страницы на некоторых мобильных браузерах при этом возможна.
   function focusWordInput() {
+    if (!supportsFinePointer) return;
     try {
       elements.wordInput.focus({ preventScroll: true });
     } catch (error) {
@@ -257,12 +266,14 @@
     const shape = elements.boardShape.value;
     const width = Number(elements.boardWidth.value);
     const height = Number(elements.boardHeight.value);
-    if (shape !== 'tree' && (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1)) {
-      const invalid = !Number.isSafeInteger(width) || width < 1 ? elements.boardWidth : elements.boardHeight;
-      invalid.focus();
-      invalid.setCustomValidity('Укажите целое положительное число клеток.');
-      invalid.reportValidity();
-      invalid.setCustomValidity('');
+    if (shape !== 'tree' && (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)
+      || width < 2 || height < 2 || width > 50 || height > 50)) {
+      const badWidth = !Number.isSafeInteger(width) || width < 2 || width > 50;
+      const invalidField = badWidth ? elements.boardWidth : elements.boardHeight;
+      invalidField.focus();
+      invalidField.setCustomValidity('Укажите целое число от 2 до 50.');
+      invalidField.reportValidity();
+      invalidField.setCustomValidity('');
       return;
     }
 
@@ -288,9 +299,9 @@
     };
     const taskBonus = Number(elements.taskBonus.value);
     const taskCount = Number(elements.taskCount.value);
-    if (!Number.isSafeInteger(taskCount) || taskCount < 0 || taskCount > 400
+    if (!Number.isSafeInteger(taskCount) || taskCount < 0 || taskCount > 393
       || !Number.isFinite(taskBonus) || taskBonus < 0) {
-      window.alert('Количество заданий должно быть от 0 до 400, а баллы за задание — неотрицательным числом.');
+      window.alert('Количество заданий должно быть от 0 до 393, а баллы за задание — неотрицательным числом.');
       return;
     }
     if (Object.values(scoring).some(value => !Number.isFinite(value) || value < 0)
@@ -386,7 +397,7 @@ function applyIntersectionColors(button, existing) {
   return true;
 }
 
-  function renderBoard(validation) {
+  function renderBoard(validation, redrawConnections = true) {
     const previewCells = validation?.preview?.cells || [];
     const previewByIndex = new Map(previewCells
       .filter(cell => cell.x >= 0 && cell.y >= 0 && cell.x < state.width && cell.y < state.height)
@@ -406,8 +417,14 @@ function applyIntersectionColors(button, existing) {
 
     elements.boardGrid.style.setProperty('--board-width', state.width);
     elements.boardGrid.style.setProperty('--board-height', state.height);
-    elements.boardGrid.innerHTML = '';
-    const fragment = document.createDocumentFragment();
+    const existingButtons = [...elements.boardGrid.querySelectorAll('.cell')];
+    const rebuild = existingButtons.length !== state.width * state.height;
+    const buttonsByIndex = new Map(existingButtons.map(button => [`${button.dataset.x},${button.dataset.y}`, button]));
+    if (rebuild) {
+      elements.boardGrid.replaceChildren();
+      buttonsByIndex.clear();
+    }
+    const fragment = rebuild ? document.createDocumentFragment() : null;
     const activePlayer = state.players[state.currentPlayerIndex];
 
     for (let y = 0; y < state.height; y += 1) {
@@ -415,9 +432,12 @@ function applyIntersectionColors(button, existing) {
         const existing = state.board[`${x},${y}`] || null;
         const preview = previewByIndex.get(`${x},${y}`);
         const allowed = Game.isCellAllowed(x, y, state.width, state.height, state.shape);
-        const button = document.createElement('button');
+        const button = buttonsByIndex.get(`${x},${y}`) || document.createElement('button');
         button.type = 'button';
         button.className = 'cell';
+        button.replaceChildren();
+        button.style.backgroundColor = '';
+        button.style.backgroundImage = '';
         button.dataset.x = String(x);
         button.dataset.y = String(y);
         button.setAttribute('aria-label', `Строка ${y + 1}, столбец ${x + 1}${existing ? `, буква ${existing.letter}` : ', пустая клетка'}`);
@@ -466,11 +486,72 @@ function applyIntersectionColors(button, existing) {
         }
         if (x === focusCell.x && y === focusCell.y && allowed && !state.finished) button.tabIndex = 0;
         else button.tabIndex = -1;
-        fragment.appendChild(button);
+        if (rebuild) fragment.appendChild(button);
       }
     }
-    elements.boardGrid.appendChild(fragment);
-    renderWordConnections();
+    if (rebuild) elements.boardGrid.appendChild(fragment);
+    displayedPreviewKeys = new Set(previewCells
+      .filter(cell => cell.x >= 0 && cell.y >= 0 && cell.x < state.width && cell.y < state.height)
+      .map(cell => `${cell.x},${cell.y}`));
+    if (redrawConnections) renderWordConnections();
+  }
+
+  function renderBoardPreview(validation) {
+    const previewByIndex = new Map((validation?.preview?.cells || [])
+      .filter(cell => cell.x >= 0 && cell.y >= 0 && cell.x < state.width && cell.y < state.height)
+      .map(cell => [`${cell.x},${cell.y}`, cell]));
+    const nextKeys = new Set(previewByIndex.keys());
+    const changedKeys = new Set([...displayedPreviewKeys, ...nextKeys]);
+    const activePlayer = state.players[state.currentPlayerIndex];
+
+    changedKeys.forEach(key => {
+      const [x, y] = key.split(',').map(Number);
+      const button = elements.boardGrid.querySelector(`[data-x="${x}"][data-y="${y}"]`);
+      if (!button) return;
+      const existing = state.board[key] || null;
+      const preview = previewByIndex.get(key);
+      const allowed = Game.isCellAllowed(x, y, state.width, state.height, state.shape);
+      button.className = 'cell';
+      button.replaceChildren();
+      button.style.backgroundColor = '';
+      button.style.backgroundImage = '';
+      if (!allowed) button.classList.add('cell--void');
+      if (existing) {
+        button.classList.add('cell--occupied');
+        if (existing.wordIds.length > 1 && applyIntersectionColors(button, existing)) {
+          // Keep the established owner colors for crossed cells.
+        } else if (!preview || preview.status === 'intersection') {
+          applyPlayerCellColor(button, playerColorsForCell(existing));
+        }
+      }
+      if (startCell?.x === x && startCell?.y === y) button.classList.add('cell--selected');
+
+      let displayedLetter = existing?.letter || '';
+      if (preview) {
+        if (['letter-conflict', 'same-direction-overlap', 'outside-shape', 'out-of-bounds'].includes(preview.status)) {
+          button.classList.add('cell--conflict');
+        } else if (preview.status === 'intersection') {
+          button.classList.add('cell--intersection');
+        } else if (preview.status === 'empty') {
+          button.classList.add('cell--preview');
+          if (activePlayer) button.style.backgroundColor = activePlayer.avatarColor;
+        }
+        if (!existing) displayedLetter = preview.letter;
+        if (preview.status === 'intersection') {
+          const marker = document.createElement('span');
+          marker.className = 'cell-cross-mark';
+          marker.setAttribute('aria-hidden', 'true');
+          button.appendChild(marker);
+        }
+      }
+      if (displayedLetter) {
+        const letter = document.createElement('span');
+        letter.className = 'cell-letter';
+        letter.textContent = displayedLetter;
+        button.appendChild(letter);
+      }
+    });
+    displayedPreviewKeys = nextKeys;
   }
 
   function darkenColor(hex, amount = 0.20) {
@@ -483,6 +564,7 @@ function applyIntersectionColors(button, existing) {
   }
 
 function renderWordConnections() {
+  elements.boardGrid.querySelector('.word-connections')?.remove();
   if (!state?.words?.length) return;
 
   const gridRect = elements.boardGrid.getBoundingClientRect();
@@ -614,6 +696,18 @@ function renderWordConnections() {
   elements.boardGrid.appendChild(svg);
 }
 
+  function observeBoardSize() {
+    const redraw = () => {
+      if (state?.words?.length) renderWordConnections();
+    };
+    if ('ResizeObserver' in window) {
+      const observer = new window.ResizeObserver(redraw);
+      observer.observe(elements.boardGrid);
+    } else {
+      window.addEventListener('resize', redraw);
+    }
+  }
+
   function renderMovePreview(validation) {
     const rawWord = elements.wordInput.value.trim();
     elements.moveMessage.classList.remove('is-valid', 'is-invalid');
@@ -674,6 +768,10 @@ function renderWordConnections() {
     });
   }
 
+  function focusTaskCheckbox(taskId) {
+    elements.tasksList.querySelector(`[data-task-id="${taskId}"]`)?.focus({ preventScroll: true });
+  }
+
   function renderPlayers() {
     const total = state.players.reduce((sum, player) => sum + player.score, 0);
     elements.playersScoreList.innerHTML = '';
@@ -717,16 +815,21 @@ function renderWordConnections() {
     });
   }
 
-  function renderGame() {
+  function renderGame(options = {}) {
     if (!state) return;
     const validation = currentValidation();
+    if (options.previewOnly) {
+      renderBoardPreview(validation);
+      renderMovePreview(validation);
+      return;
+    }
     elements.boardCaption.textContent = `${state.width} × ${state.height} · ${shapeName(state.shape)}`;
     elements.turnNumber.textContent = state.finished ? 'Партия завершена' : `Ход ${state.turn}`;
     elements.currentPlayerLabel.textContent = state.finished ? 'Игра окончена' : state.players[state.currentPlayerIndex].name;
     elements.statWords.textContent = String(state.words.length);
     elements.statCrossings.textContent = String(state.intersections);
     elements.formulaCurrent.textContent = scoringFormula(state.scoring, state.taskBonus);
-    renderBoard(validation);
+    renderBoard(validation, options.redrawConnections !== false);
     renderMovePreview(validation);
     renderTasks();
     renderPlayers();
@@ -829,7 +932,35 @@ function renderWordConnections() {
         elements.finalHistoryList.appendChild(row);
       });
     }
+    returnFocusAfterResults = elements.newGameButton;
     elements.finishModal.classList.remove('hidden');
+    elements.closeResultsButton.focus({ preventScroll: true });
+  }
+
+  function closeResults() {
+    elements.finishModal.classList.add('hidden');
+    if (returnFocusAfterResults?.isConnected) returnFocusAfterResults.focus({ preventScroll: true });
+  }
+
+  function handleResultsKeydown(event) {
+    if (elements.finishModal.classList.contains('hidden')) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeResults();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [...elements.finishModal.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')];
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   function beginNewGame() {
@@ -867,7 +998,7 @@ function renderWordConnections() {
   });
   elements.setupForm.addEventListener('submit', startGame);
   elements.newGameButton.addEventListener('click', beginNewGame);
-  elements.wordInput.addEventListener('input', () => renderGame());
+  elements.wordInput.addEventListener('input', () => renderGame({ previewOnly: true }));
   elements.tasksList.addEventListener('change', event => {
     const checkbox = event.target.closest('[data-task-id]');
     if (!checkbox || !state || state.finished) return;
@@ -876,6 +1007,7 @@ function renderWordConnections() {
     if (!task || task.completedBy) return;
     selectedTaskId = checkbox.checked ? taskId : null;
     renderGame();
+    focusTaskCheckbox(taskId);
   });
 
   elements.directionButtons.forEach(button => {
@@ -897,7 +1029,7 @@ function renderWordConnections() {
     }
     renderGame();
     // После выбора клетки можно сразу печатать слово.
-    focusWordInput();
+    if (supportsFinePointer) focusWordInput();
   });
 
   elements.boardGrid.addEventListener('keydown', moveKeyboardFocus);
@@ -917,13 +1049,12 @@ function renderWordConnections() {
     elements.finishGameButton.textContent = 'Завершить игру';
     elements.finishGameButton.classList.remove('is-armed');
   });
-  elements.closeResultsButton.addEventListener('click', () => elements.finishModal.classList.add('hidden'));
+  elements.closeResultsButton.addEventListener('click', closeResults);
   elements.playAgainButton.addEventListener('click', showSetup);
-  elements.finishModal.addEventListener('click', event => {
-    if (event.target.classList.contains('modal-backdrop')) return;
-  });
+  elements.finishModal.addEventListener('keydown', handleResultsKeydown);
 
   buildAvatarOptions();
   updatePlayerNameFields();
   updateDimensionControls();
+  observeBoardSize();
 })();

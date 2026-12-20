@@ -44,9 +44,9 @@
             <div class="field dimensions-field" id="dimensions-field">
               <span class="field-label">Размер поля: ширина × высота</span>
               <div class="dimensions-inputs">
-                <input id="board-width" type="number" min="1" step="1" value="10" required aria-label="Ширина поля">
+                <input id="board-width" type="number" min="2" max="50" step="1" value="10" required aria-label="Ширина поля">
                 <span>×</span>
-                <input id="board-height" type="number" min="1" step="1" value="10" required aria-label="Высота поля">
+                <input id="board-height" type="number" min="2" max="50" step="1" value="10" required aria-label="Высота поля">
               </div>
             </div>
             <label class="field">
@@ -131,7 +131,7 @@
           <div class="task-settings-row">
             <label class="field">
               <span class="field-label">Количество заданий</span>
-              <input id="task-count" type="number" min="0" max="400" step="1" value="8">
+              <input id="task-count" type="number" min="0" max="393" step="1" value="8">
             </label>
           </div>
           <p class="formula-note">Формула: <strong>S = a × L + b × X<sup>p</sup> + T × Q</strong>. L — длина слова, X — количество пересечений, T — баллы за задание, Q = 1 при выполнении задания (иначе 0). По умолчанию: S = L + X² + 5 × Q.</p>
@@ -140,7 +140,7 @@
         </form>
       </section>
 
-      <section id="game-screen" class="game-screen hidden" aria-live="polite">
+      <section id="game-screen" class="game-screen hidden">
         <div class="game-heading">
           <div>
             <p class="eyebrow">Общее игровое поле</p>
