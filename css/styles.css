@@ -417,7 +417,7 @@ h1 em { color: var(--green); font-style: normal; }
       "board"
       "move"
       "stats"
-      "history"
+      "history";
     gap: 12px;
   }
   .board-column,
