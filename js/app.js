@@ -98,6 +98,7 @@
   let displayedPreviewKeys = new Set();
   let boardResizeObserver = null;
   let boardResizeListenerInstalled = false;
+  const supportsFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? true;
 
   function format(value) {
     return Game.formatNumber(value);
@@ -1282,7 +1283,6 @@ function renderWordConnections() {
   elements.boardGrid.addEventListener('click', event => {
     const cell = event.target.closest('.cell');
     if (!cell || !state || state.finished || cell.disabled) return;
-    focusWordInput();
     const nextCell = { x: Number(cell.dataset.x), y: Number(cell.dataset.y) };
     if (startCell && startCell.x === nextCell.x && startCell.y === nextCell.y) {
       setDirection(direction === 'horizontal' ? 'vertical' : 'horizontal');
@@ -1290,6 +1290,7 @@ function renderWordConnections() {
       startCell = nextCell;
     }
     renderGame();
+    if (supportsFinePointer) focusWordInput();
   });
 
   elements.boardGrid.addEventListener('keydown', moveKeyboardFocus);
