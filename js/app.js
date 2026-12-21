@@ -98,7 +98,6 @@
   let displayedPreviewKeys = new Set();
   let boardResizeObserver = null;
   let boardResizeListenerInstalled = false;
-  const supportsFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? true;
 
   function format(value) {
     return Game.formatNumber(value);
@@ -1292,7 +1291,7 @@ function renderWordConnections() {
     }
     renderGame();
     // После выбора клетки можно сразу печатать слово.
-    if (supportsFinePointer) focusWordInput();
+    focusWordInput();
   });
 
   elements.boardGrid.addEventListener('keydown', moveKeyboardFocus);

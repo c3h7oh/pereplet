@@ -40,7 +40,7 @@ button:disabled { cursor: not-allowed; }
   border-bottom: 1px solid rgba(47, 67, 57, .1);
 }
 .brand { display: inline-flex; align-items: center; gap: 19px; }
-.brand-name { color: #51a164; font: 400 44px/.95 "Rubik Bubbles", cursive; letter-spacing: .04em; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+.brand-name { color: #51a164; font: 400 30px/.95 "Rubik Bubbles", cursive; letter-spacing: .04em; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
 .brand-grid { display: grid; grid-template-columns: repeat(4, 14px); grid-template-rows: repeat(4, 14px); gap: 3px; transform: rotate(-7deg); }
 .logo-cell { display: grid; place-items: center; border: 1px solid #b9d2c1; border-radius: 3px; color: #577862; background: #f4f7f0; font: 700 9px/1 "Segoe UI", Arial, sans-serif; }
 .logo-cell.logo-top { border-color: #70a889; color: #fffefa; background: #438365; }
@@ -66,7 +66,7 @@ main { min-height: calc(100vh - 145px); }
 h1, h2, p { margin-top: 0; }
 h1 em { color: var(--green); font-style: normal; }
 .setup-intro { max-width: 430px; }
-.setup-intro h1 { margin-bottom: 19px; font-size: clamp(38px, 4.5vw, 65px); line-height: 1.08; letter-spacing: -.05em; }
+.setup-intro h1 { margin-bottom: 19px; font-size: clamp(38px, 4.5vw, 60px); line-height: 1.08; letter-spacing: -.05em; }
 .setup-intro .rules-copy { max-width: 740px; font-size: 16px; line-height: 1.75; }
 .setup-intro .rules-copy p { margin-bottom: 17px; }
 .setup-intro .rules-copy p:last-child { margin-bottom: 0; }
@@ -291,7 +291,7 @@ h1 em { color: var(--green); font-style: normal; }
   .board-card { padding: 11px 8px; }
   .board-card-top { padding: 0 5px; }
   .board-coordinate-note { max-width: 110px; text-align: right; font-size: 8px; }
-  .move-card { padding: 15px 13px; }
+  .move-card { padding: 15px 13px; }`r`n  .cell { font-size: 13px; }
   .move-preview-row { align-items: flex-start; flex-direction: column; }
   .preview-metrics { width: 100%; justify-content: flex-end; }
 }
@@ -431,7 +431,7 @@ h1 em { color: var(--green); font-style: normal; }
 @media (max-width: 520px) {
   .game-layout { gap: 10px; }
   .board-card { padding: 11px 8px; }
-  .move-card { padding: 15px 13px; }
+  .move-card { padding: 15px 13px; }`r`n  .cell { font-size: 13px; }
 }
 
 
@@ -450,7 +450,7 @@ h1 em { color: var(--green); font-style: normal; }
 .preview-metrics small { white-space: nowrap; }
 .preview-metrics .preview-score-metric strong { font-size: 17px; }
 .tasks-card { min-width: 0; }
-.tasks-list { display: grid; gap: 7px; max-height: min(65vh, 700px); overflow-y: auto; overscroll-behavior: contain; }
+.tasks-list { display: grid; gap: 7px; max-height: min(65vh, 700px); overflow-y: auto; }
 .task-item { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: start; gap: 9px; padding: 9px 10px; border: 1px solid #e8ece5; border-radius: 8px; background: #fbfcf8; cursor: pointer; }
 .task-item input { width: 15px; height: 15px; margin: 2px 0 0; accent-color: #477f64; cursor: pointer; }
 .task-copy { display: grid; gap: 3px; min-width: 0; }
