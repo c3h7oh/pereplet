@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172523">
-  <title>Переплёт — словесная игра</title>
+  <title>Переплёт</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik+Bubbles&family=Rubik+Mono+One&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <script defer src="js/game-logic.js"></script>
   <script defer src="js/tasks-data.js"></script>
@@ -13,25 +16,39 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Переплёт — главная">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="brand-copy">
-          <span class="brand-name">ПЕРЕПЛЁТ</span>
-          <span class="brand-caption">словесная игра</span>
-        </span>
-      </a>
+      <div class="brand" aria-label="Переплёт">
+        <div class="brand-grid">
+          <span class="logo-cell logo-cross">П</span><span class="logo-cell logo-top">Е</span><span class="logo-cell logo-top">Р</span><span class="logo-cell logo-top">Е</span>
+          <span class="logo-cell logo-side">Л</span><span class="logo-cell"></span><span class="logo-cell"></span><span class="logo-cell"></span>
+          <span class="logo-cell logo-side">Ё</span><span class="logo-cell"></span><span class="logo-cell"></span><span class="logo-cell"></span>
+          <span class="logo-cell logo-side">Т</span><span class="logo-cell"></span><span class="logo-cell"></span>
+          <button id="open-rules-button" class="logo-question" type="button" aria-label="Открыть правила игры" title="Как играть?">?</button>
+        </div>
+        <span class="brand-name">ПЕРЕПЛЁТ</span>
+      </div>
       <div class="topbar-right">
-        <button id="new-game-button" class="button button-quiet hidden" type="button">Новая партия</button>
+        <div class="header-finish hidden" id="finish-action">
+          <div class="header-action-buttons">
+            <button id="new-game-button" class="button button-quiet hidden" type="button">Новая партия</button>
+            <button id="cancel-finish-button" class="header-cancel hidden" type="button">Отмена</button>
+            <button id="finish-game-button" class="button button-finish" type="button">Завершить игру</button>
+          </div>
+          <small class="header-finish-caption">Конец партии — по договорённости или когда ходов больше нет</small>
+        </div>
       </div>
     </header>
 
     <main>
       <section id="setup-screen" class="setup-screen">
-        <div class="intro-block">
-          <h1>Создайте свою<br><em>сеть слов.</em></h1>
-          <p class="intro-text">Размещайте слова на общем поле, пересекайте слова соперников и набирайте очки за сложные комбинации.</p>
-          <div class="intro-tags"><span>1–4 игрока</span><span>Без интернета</span></div>
-        </div>
+        <section class="setup-intro" aria-labelledby="setup-rules-title">
+          <h1 id="setup-rules-title">Как <em>играть</em>?</h1>
+          <div class="rules-copy">
+            <p>Пишите слова на общем поле так, <strong>чтобы каждое новое пересекалось перпендикулярно с уже сыгранным</strong>. Первое слово можно начать где угодно. Выберите клетку, напечатайте слово и укажите направление. Нажмите на выбранную клетку ещё раз — слово повернётся.</p>
+        <p>Очки начисляются за <strong>длину слова</strong>, <strong>пересечения</strong> (в квадрате) и <strong>выполненное задание</strong>. Формулу и бонус можно настроить перед партией. За ход можно отметить одно задание.</p>
+            <p><strong>Слова проверяют сами игроки</strong>: встроенного словаря нет, выдуманные слова тоже можно засчитать по договорённости. Игра не принимает слова короче двух букв и повторы.</p>
+            <p>Партия заканчивается, когда ходов больше не осталось, или по договорённости игроков.</p>
+          </div>
+        </section>
 
         <form id="setup-form" class="setup-card">
           <div class="card-heading">
@@ -63,12 +80,11 @@
           <div class="section-divider"><span>Игроки</span><span class="divider-line"></span></div>
           <label class="field player-count-field">
             <span class="field-label">Количество игроков</span>
-            <select id="player-count">
-              <option value="1">1 игрок</option>
-              <option value="2" selected>2 игрока</option>
-              <option value="3">3 игрока</option>
-              <option value="4">4 игрока</option>
-            </select>
+            <span class="player-count-control">
+              <button id="player-count-decrease" type="button" aria-label="Уменьшить число игроков">−</button>
+              <output id="player-count" aria-live="polite">2</output>
+              <button id="player-count-increase" type="button" aria-label="Увеличить число игроков">+</button>
+            </span>
           </label>
           <div id="player-name-fields" class="player-name-fields">
             <div class="field player-name-field" data-player-field="1">
@@ -110,45 +126,59 @@
           </div>
 
           <div class="section-divider"><span>Начисление очков</span><span class="divider-line"></span></div>
-          <div class="scoring-settings">
-            <label class="field">
-              <span class="field-label">За букву (a)</span>
-              <input id="letter-coefficient" type="number" min="0" max="100" step="0.5" value="1">
-            </label>
-            <label class="field">
-              <span class="field-label">За пересечения (b)</span>
-              <input id="crossing-coefficient" type="number" min="0" max="100" step="0.5" value="1">
-            </label>
-            <label class="field">
-              <span class="field-label">Степень (p)</span>
-              <input id="crossing-power" type="number" min="1" max="5" step="1" value="2">
-            </label>
-            <label class="field">
-              <span class="field-label">За задание</span>
-              <input id="task-bonus" type="number" min="0" max="1000" step="1" value="5">
-            </label>
-          </div>
+          <p id="formula-preview" class="formula-note" aria-live="polite"></p>
+          <details class="advanced-settings">
+            <summary>Расширенные настройки</summary>
+            <div class="scoring-settings">
+              <label class="field">
+                <span class="field-label">За букву</span>
+                <input id="letter-coefficient" type="number" min="0" max="100" step="0.5" value="1">
+              </label>
+              <label class="field">
+                <span class="field-label">За пересечения</span>
+                <input id="crossing-coefficient" type="number" min="0" max="100" step="0.5" value="1">
+              </label>
+              <label class="field">
+                <span class="field-label">Степень</span>
+                <input id="crossing-power" type="number" min="1" max="5" step="1" value="2">
+              </label>
+              <label class="field">
+                <span class="field-label">За задание</span>
+                <input id="task-bonus" type="number" min="0" max="1000" step="1" value="5">
+              </label>
+            </div>
+          </details>
           <div class="task-settings-row">
             <label class="field">
               <span class="field-label">Количество заданий</span>
               <input id="task-count" type="number" min="0" max="393" step="1" value="8">
             </label>
           </div>
-          <p class="formula-note">Формула: <strong>S = a × L + b × X<sup>p</sup> + T × Q</strong>. L — длина слова, X — количество пересечений, T — баллы за задание, Q = 1 при выполнении задания (иначе 0). По умолчанию: S = L + X² + 5 × Q.</p>
-
+          <div class="timer-settings">
+            <label class="field" for="turn-timer-mode">
+              <span class="field-label">Таймер хода</span>
+              <select id="turn-timer-mode">
+                <option value="0" selected>Выключен</option>
+                <option value="120">2 минуты</option>
+                <option value="60">1 минута</option>
+                <option value="30">30 секунд</option>
+                <option value="custom">Настроить</option>
+              </select>
+            </label>
+            <label class="field custom-timer-field hidden" id="custom-timer-field">
+              <span class="field-label">Секунд на ход</span>
+              <input id="custom-timer-seconds" type="number" min="5" max="3600" step="1" value="60">
+            </label>
+          </div>
           <button class="button button-primary button-wide" type="submit">Начать игру <span aria-hidden="true">↗</span></button>
         </form>
       </section>
 
       <section id="game-screen" class="game-screen hidden">
         <div class="game-heading">
-          <div>
-            <p class="eyebrow">Общее игровое поле</p>
-            <h1>Партия <em>в процессе.</em></h1>
-          </div>
-          <div class="turn-indicator">
-            <span class="turn-dot"></span>
-            <span><small id="turn-number">Ход 1</small><strong id="current-player-label">Игрок 1</strong></span>
+          <div class="players-score-section">
+            <div class="players-score-heading"><span class="mini-label">ТАБЛИЦА</span><h2>Счёт игроков</h2></div>
+            <div id="players-score-list" class="players-score-list players-score-list--horizontal" aria-label="Счёт игроков"></div>
           </div>
         </div>
 
@@ -160,7 +190,8 @@
                   <span class="mini-label">ИГРОВОЕ ПОЛЕ</span>
                   <strong id="board-caption">10 × 10 · Прямоугольник</strong>
                 </div>
-                <span class="board-coordinate-note">Выберите клетку начала слова</span>
+                <div class="board-turn-status hidden" id="board-turn-status" role="status"></div>
+                <div class="turn-timer hidden" id="turn-timer" aria-label="Оставшееся время хода">00:00</div>
               </div>
               <div class="board-viewport">
                 <div id="board-grid" class="board-grid" role="group" aria-label="Игровое поле"></div>
@@ -178,7 +209,7 @@
               </section>
 
               <section class="side-card history-card">
-                <div class="side-card-heading"><div><span class="mini-label">ХРОНОЛОГИЯ</span><h2>История ходов</h2></div><span id="history-count" class="history-count">0</span></div>
+                <div class="side-card-heading"><div><span class="mini-label">ХРОНОЛОГИЯ</span><h2>История ходов</h2></div><div class="history-tools"><button class="history-sort-button is-active" type="button" data-history-sort="turn" aria-label="Сортировать по порядку ходов" aria-pressed="true" title="Порядок ходов">↕</button><button class="history-sort-button" type="button" data-history-sort="score" aria-label="Сортировать по очкам по убыванию" aria-pressed="false" title="Очки по убыванию">★↓</button><span id="history-count" class="history-count">0</span></div></div>
                 <div id="history-list" class="history-list"><p class="empty-history">Пока никто не ходил.</p></div>
               </section>
             </div>
@@ -196,7 +227,13 @@
               <div class="move-controls">
                 <label class="field word-field">
                   <span class="field-label">Слово</span>
-                  <input id="word-input" type="text" maxlength="20" placeholder="Например, КНИГА" autocomplete="off" spellcheck="false" required>
+                  <span class="word-entry-control">
+                    <input id="word-input" type="text" maxlength="20" placeholder="Например, КНИГА" autocomplete="off" spellcheck="false" required>
+                    <button id="google-search-button" class="word-search-button" type="button" disabled aria-label="Искать слово в Google" title="Искать слово в Google">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2"></circle><path d="m15.5 15.5 5 5"></path></svg>
+                      <span>Google</span>
+                    </button>
+                  </span>
                 </label>
                 <div class="field direction-field">
                   <span class="field-label">Направление</span>
@@ -207,7 +244,7 @@
                 </div>
               </div>
               <div class="move-preview-row">
-                <div id="move-message" class="move-message" role="status">Введите слово и выберите начальную клетку.</div>
+                <div id="move-message" class="move-message" role="status">Выберите начальную клетку и введите слово. Повторно нажмите на клетку чтобы изменить направление</div>
                 <div class="preview-metrics">
                   <span><small>Длина слова</small><strong id="preview-length">—</strong></span>
                   <span><small>Пересечения</small><strong id="preview-crossings">—</strong></span>
@@ -215,7 +252,6 @@
                   <span class="preview-score-metric"><small>Очки за ход</small><strong id="preview-score">—</strong></span>
                 </div>
               </div>
-              <p id="formula-current" class="formula-current">S = 1 × L + 1 × X² + 5 × Q</p>
               <button id="commit-move-button" class="button button-primary button-wide" type="submit" disabled>Завершить ход <span aria-hidden="true">↗</span></button>
             </form>
 
@@ -225,26 +261,26 @@
               <p class="tasks-hint">В свой ход можно выполнить не более одного задания.</p>
             </section>
 
-            <section class="side-card score-card">
-              <div class="side-card-heading">
-                <div><span class="mini-label">ТАБЛИЦА</span><h2>Счёт игроков</h2></div>
-                <span class="live-pill"><i></i>LIVE</span>
-              </div>
-              <div id="players-score-list" class="players-score-list"></div>
-              <div class="total-score-line"><span>Общий счёт</span><strong id="total-score">0</strong></div>
-            </section>
-
-            <div class="finish-panel">
-              <p>Партия заканчивается, когда игроки больше не могут найти подходящее размещение.</p>
-              <button id="finish-game-button" class="button button-finish button-wide" type="button">Завершить игру</button>
-              <span id="finish-hint" class="finish-hint hidden">Нажмите ещё раз для подтверждения. <button id="cancel-finish-button" type="button">Отмена</button></span>
-            </div>
           </aside>
         </div>
       </section>
     </main>
 
-    <footer class="footer"><span>ПЕРЕПЛЁТ</span><span>Слова — ваша стратегия.</span></footer>
+  </div>
+
+  <div id="rules-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card rules-modal-card">
+      <p class="eyebrow">ПРАВИЛА</p>
+      <h2 id="rules-title">Как играть?</h2>
+      <div class="rules-copy">
+        <p>Пишите слова на общем поле так, <strong>чтобы каждое новое слово пересекалось перпендикулярно с уже сыгранным</strong>. Первое слово можно начать где угодно. Выберите клетку, напечатайте слово и укажите направление. Нажмите на выбранную клетку ещё раз — слово повернётся.</p>
+        <p>Очки начисляются за <strong>длину слова</strong>, <strong>пересечения</strong> в квадрате и <strong>выполненное задание</strong>. Формулу и бонус можно настроить перед партией. За ход можно отметить одно задание.</p>
+        <p><strong>Слова проверяют сами игроки</strong>: встроенного словаря нет, выдуманные слова тоже можно засчитать по договорённости. Игра не принимает слова короче двух букв и повторы.</p>
+        <p>Партия заканчивается, когда ходов больше не осталось, или по договорённости игроков.</p>
+      </div>
+      <button id="close-rules-button" class="button button-primary button-wide" type="button">Понятно</button>
+    </div>
   </div>
 
   <div id="finish-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">

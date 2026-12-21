@@ -99,6 +99,7 @@
         crossingPower: Number(options.scoring?.crossingPower ?? 2)
       },
       taskBonus: Number(options.taskBonus ?? 5),
+      turnTimerMs: Number(options.turnTimerMs ?? 0),
       tasks: (options.tasks || []).map((task, index) => ({
         id: task.id ?? index + 1,
         category: String(task.category || ''),
@@ -109,6 +110,7 @@
       players,
       board: Object.create(null),
       words: [],
+      passes: [],
       currentPlayerIndex: 0,
       turn: 1,
       intersections: 0,
@@ -295,6 +297,28 @@
     return { ...state, finished: true, endedAt: new Date().toISOString() };
   }
 
+  function skipTurn(state) {
+    if (state.finished) return { state, pass: null };
+    const player = state.players[state.currentPlayerIndex];
+    const pass = {
+      type: 'pass',
+      id: (state.words?.length || 0) + (state.passes?.length || 0) + 1,
+      turn: state.turn,
+      playerId: player.id,
+      playerName: player.name,
+      placedAt: new Date().toISOString()
+    };
+    return {
+      pass,
+      state: {
+        ...state,
+        passes: [...(state.passes || []), pass],
+        currentPlayerIndex: (state.currentPlayerIndex + 1) % state.players.length,
+        turn: state.turn + 1
+      }
+    };
+  }
+
   function getWinners(state) {
     if (!state.players.length) return [];
     const best = Math.max(...state.players.map(player => player.score));
@@ -311,6 +335,7 @@
     validateMove,
     commitMove,
     finishGame,
+    skipTurn,
     getWinners
   };
 })(window);

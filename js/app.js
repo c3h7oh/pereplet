@@ -5,48 +5,52 @@
   const $ = (selector) => document.querySelector(selector);
 
   const AVATARS = [
-    { face: '(＾▽＾)', label: 'Радость', color: '#f5d6a5' },
-    { face: '(¬‿¬)', label: 'Хитрец', color: '#c8dce8' },
     { face: '(ᵔᴥᵔ)', label: 'Медведь', color: '#dfc6ad' },
     { face: '(=^･ω･^=)', label: 'Кот', color: '#d8c8ed' },
     { face: 'U・ᴥ・U', label: 'Собака', color: '#c8e0c8' },
     { face: '(•ө•)', label: 'Птенец', color: '#f1e2a8' },
-    { face: 'ฅ^•ﻌ•^ฅ', label: 'Котёнок', color: '#e8c9ce' },
-    { face: '(•ㅅ•)', label: 'Кролик', color: '#c9d9f0' },
-    { face: '(・⊝・)', label: 'Хомяк', color: '#e7d4b8' },
+    { face: 'ฅ^•ﻌ•ฅ', label: 'Котёнок', color: '#e8c9ce' },
     { face: '(=｀ω´=)', label: 'Суровый кот', color: '#c9d9d2' },
-    { face: '(•‿•)', label: 'Улыбка', color: '#f0d0a6' },
-    { face: '(≧◡≦)', label: 'Восторг', color: '#f0c9b9' },
-    { face: '(｡•̀ᴗ-)✧', label: 'Подмигивание', color: '#d6c9eb' },
     { face: '(づ｡◕‿‿◕｡)づ', label: 'Объятие', color: '#e9cbdc' },
-    { face: '(っ˘ω˘ς)', label: 'Соня', color: '#c8dbe5' },
-    { face: '(ಠ_ಠ)', label: 'Скептик', color: '#cdd5c4' },
     { face: '(ಥ﹏ಥ)', label: 'Плакса', color: '#c9d5ee' },
     { face: '(✿◠‿◠)', label: 'Цветочек', color: '#d8e6bd' },
-    { face: '(☞ﾟヮﾟ)☞', label: 'Победитель', color: '#f2d2a0' },
-    { face: '(ᵕ—ᴗ—)', label: 'Спокойствие', color: '#d7d4e9' }
+    { face: '(╬ಠ益ಠ)', label: 'Сердитый', color: '#f0b3a5' }
   ];
+  const SESSION_KEY = 'pereplet.game-session.v1';
 
   const elements = {
+    openRulesButton: $('#open-rules-button'),
+    rulesModal: $('#rules-modal'),
+    closeRulesButton: $('#close-rules-button'),
     setupScreen: $('#setup-screen'),
     gameScreen: $('#game-screen'),
     setupForm: $('#setup-form'),
     newGameButton: $('#new-game-button'),
+    finishAction: $('#finish-action'),
     boardWidth: $('#board-width'),
     boardHeight: $('#board-height'),
     dimensionsField: $('#dimensions-field'),
     boardShape: $('#board-shape'),
     playerCount: $('#player-count'),
+    decreasePlayerCount: $('#player-count-decrease'),
+    increasePlayerCount: $('#player-count-increase'),
     playerNameFields: $('#player-name-fields'),
     letterCoefficient: $('#letter-coefficient'),
     crossingCoefficient: $('#crossing-coefficient'),
     crossingPower: $('#crossing-power'),
     taskBonus: $('#task-bonus'),
     taskCount: $('#task-count'),
+    formulaPreview: $('#formula-preview'),
+    turnTimerMode: $('#turn-timer-mode'),
+    customTimerField: $('#custom-timer-field'),
+    customTimerSeconds: $('#custom-timer-seconds'),
     boardGrid: $('#board-grid'),
     boardCaption: $('#board-caption'),
+    turnTimer: $('#turn-timer'),
+    boardTurnStatus: $('#board-turn-status'),
     moveForm: $('#move-form'),
     wordInput: $('#word-input'),
+    googleSearchButton: $('#google-search-button'),
     directionButtons: [...document.querySelectorAll('.direction-button')],
     moveMessage: $('#move-message'),
     previewLength: $('#preview-length'),
@@ -57,18 +61,14 @@
     previewScore: $('#preview-score'),
     commitMoveButton: $('#commit-move-button'),
     cancelMoveButton: $('#cancel-move-button'),
-    turnNumber: $('#turn-number'),
-    currentPlayerLabel: $('#current-player-label'),
     playersScoreList: $('#players-score-list'),
-    totalScore: $('#total-score'),
     statWords: $('#stat-words'),
     statCrossings: $('#stat-crossings'),
     statTime: $('#stat-time'),
-    formulaCurrent: $('#formula-current'),
     historyCount: $('#history-count'),
     historyList: $('#history-list'),
+    historySortButtons: [...document.querySelectorAll('[data-history-sort]')],
     finishGameButton: $('#finish-game-button'),
-    finishHint: $('#finish-hint'),
     cancelFinishButton: $('#cancel-finish-button'),
     finishModal: $('#finish-modal'),
     winnerText: $('#winner-text'),
@@ -86,6 +86,13 @@
   let startCell = null;
   let finishArmed = false;
   let selectedTaskId = null;
+  let configuredPlayerCount = 2;
+  let historySort = 'turn';
+  let timerRemainingMs = 0;
+  let timerDeadline = null;
+  let turnTimerInterval = null;
+  let timeoutMessageHandle = null;
+  let rulesReturnFocus = null;
   let clockHandle = null;
   let returnFocusAfterResults = null;
   let displayedPreviewKeys = new Set();
@@ -95,6 +102,189 @@
 
   function format(value) {
     return Game.formatNumber(value);
+  }
+
+  function openRules() {
+    rulesReturnFocus = document.activeElement;
+    elements.rulesModal.classList.remove('hidden');
+    elements.closeRulesButton.focus({ preventScroll: true });
+  }
+
+  function closeRules() {
+    elements.rulesModal.classList.add('hidden');
+    if (rulesReturnFocus?.isConnected) rulesReturnFocus.focus({ preventScroll: true });
+  }
+
+  function updateFormulaPreview() {
+    const letter = Number(elements.letterCoefficient.value) || 0;
+    const crossing = Number(elements.crossingCoefficient.value) || 0;
+    const power = Number(elements.crossingPower.value) || 1;
+    const task = Number(elements.taskBonus.value) || 0;
+    const parts = [];
+    if (letter > 0) parts.push(`${letter === 1 ? '' : `${format(letter)} × `}длина слова`);
+    if (crossing > 0) parts.push(`${crossing === 1 ? '' : `${format(crossing)} × `}пересечения${power === 1 ? '' : `<sup>${format(power)}</sup>`}`);
+    if (task > 0) parts.push(`${format(task)} за задание`);
+    elements.formulaPreview.innerHTML = `очки = ${parts.length ? parts.join(' + ') : '0 очков'}`;
+  }
+
+  function updateGoogleSearchButton() {
+    elements.googleSearchButton.disabled = !elements.wordInput.value.trim() || Boolean(state?.finished);
+  }
+
+  function timerDurationFromSetup() {
+    const mode = elements.turnTimerMode.value;
+    if (mode === 'custom') {
+      const seconds = Number(elements.customTimerSeconds.value);
+      if (!Number.isSafeInteger(seconds) || seconds < 5 || seconds > 3600) return null;
+      return seconds * 1000;
+    }
+    return Number(mode) * 1000;
+  }
+
+  function currentTimerRemaining() {
+    if (timerDeadline === null) return timerRemainingMs;
+    return Math.max(0, timerDeadline - Date.now());
+  }
+
+  function updateTurnTimerDisplay() {
+    if (!state || !state.turnTimerMs) {
+      elements.turnTimer.classList.add('hidden');
+      return;
+    }
+    const remaining = currentTimerRemaining();
+    const seconds = Math.ceil(remaining / 1000);
+    const minutes = Math.floor(seconds / 60);
+    elements.turnTimer.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    elements.turnTimer.classList.remove('hidden', 'is-warning', 'is-critical', 'is-paused');
+    if (remaining <= 5000) elements.turnTimer.classList.add('is-critical');
+    else if (remaining <= 10000) elements.turnTimer.classList.add('is-warning');
+    if (timerDeadline === null) elements.turnTimer.classList.add('is-paused');
+  }
+
+  function pauseTurnTimer() {
+    if (timerDeadline !== null) timerRemainingMs = currentTimerRemaining();
+    timerDeadline = null;
+    if (turnTimerInterval !== null) window.clearInterval(turnTimerInterval);
+    turnTimerInterval = null;
+    updateTurnTimerDisplay();
+  }
+
+  function beginTurnTimer(remaining = state?.turnTimerMs || 0) {
+    pauseTurnTimer();
+    if (!state || state.finished || !state.turnTimerMs) {
+      timerRemainingMs = 0;
+      updateTurnTimerDisplay();
+      return;
+    }
+    timerRemainingMs = Math.max(0, Math.min(state.turnTimerMs, remaining));
+    timerDeadline = Date.now() + timerRemainingMs;
+    updateTurnTimerDisplay();
+    turnTimerInterval = window.setInterval(() => {
+      updateTurnTimerDisplay();
+      if (currentTimerRemaining() <= 0) expireTurn();
+    }, 200);
+  }
+
+  function expireTurn() {
+    if (!state || state.finished || !state.turnTimerMs) return;
+    pauseTurnTimer();
+    const result = Game.skipTurn(state);
+    if (!result.pass) return;
+    state = result.state;
+    startCell = null;
+    selectedTaskId = null;
+    elements.wordInput.value = '';
+    updateGoogleSearchButton();
+    timerRemainingMs = state.turnTimerMs;
+    beginTurnTimer(timerRemainingMs);
+    renderGame();
+    elements.boardTurnStatus.textContent = `Время вышло. Ходит ${state.players[state.currentPlayerIndex].name}.`;
+    elements.boardTurnStatus.classList.remove('hidden');
+    if (timeoutMessageHandle !== null) window.clearTimeout(timeoutMessageHandle);
+    timeoutMessageHandle = window.setTimeout(() => {
+      elements.boardTurnStatus.classList.add('hidden');
+      timeoutMessageHandle = null;
+    }, 5000);
+  }
+
+  function saveSession() {
+    try {
+      if (!state) {
+        window.localStorage.removeItem(SESSION_KEY);
+        return;
+      }
+      window.localStorage.setItem(SESSION_KEY, JSON.stringify({
+        version: 1,
+        state,
+        direction,
+        startCell,
+        selectedTaskId,
+        draftWord: elements.wordInput.value,
+        finishArmed,
+        historySort,
+        timerRemainingMs: currentTimerRemaining()
+      }));
+    } catch (error) {
+      // Storage can be disabled or unavailable for local files/private sessions.
+    }
+  }
+
+  function restoreSession() {
+    try {
+      const raw = window.localStorage.getItem(SESSION_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      const restored = saved?.state;
+      const valid = saved?.version === 1 && restored && Number.isInteger(restored.width)
+        && restored.width >= 2 && restored.width <= 50 && Number.isInteger(restored.height)
+        && restored.height >= 2 && restored.height <= 50
+        && ['rectangle', 'circle', 'heart', 'star'].includes(restored.shape)
+        && Array.isArray(restored.players) && restored.players.length >= 1 && restored.players.length <= 4
+        && Array.isArray(restored.words) && Array.isArray(restored.tasks)
+        && restored.board && typeof restored.board === 'object'
+        && Number.isInteger(restored.currentPlayerIndex) && restored.currentPlayerIndex >= 0
+        && restored.currentPlayerIndex < restored.players.length;
+      if (!valid) {
+        window.localStorage.removeItem(SESSION_KEY);
+        return false;
+      }
+
+      state = restored;
+      state.passes = Array.isArray(state.passes) ? state.passes : [];
+      state.board = Object.assign(Object.create(null), restored.board);
+      direction = saved.direction === 'vertical' ? 'vertical' : 'horizontal';
+      startCell = saved.startCell && Number.isInteger(saved.startCell.x) && Number.isInteger(saved.startCell.y)
+        && saved.startCell.x >= 0 && saved.startCell.x < state.width
+        && saved.startCell.y >= 0 && saved.startCell.y < state.height
+        ? { x: saved.startCell.x, y: saved.startCell.y } : null;
+      selectedTaskId = state.tasks.some(task => task.id === saved.selectedTaskId && !task.completedBy)
+        ? saved.selectedTaskId : null;
+      elements.wordInput.value = typeof saved.draftWord === 'string' ? saved.draftWord.slice(0, 20) : '';
+      finishArmed = Boolean(saved.finishArmed && !state.finished);
+      historySort = saved.historySort === 'score' ? 'score' : 'turn';
+      timerRemainingMs = state.turnTimerMs ? Math.max(0, Math.min(state.turnTimerMs,
+        Number.isFinite(saved.timerRemainingMs) ? saved.timerRemainingMs : state.turnTimerMs)) : 0;
+      elements.setupScreen.classList.add('hidden');
+      elements.gameScreen.classList.remove('hidden');
+      elements.newGameButton.classList.remove('hidden');
+      elements.finishAction.classList.remove('hidden');
+      elements.finishGameButton.textContent = finishArmed ? 'Подтвердить завершение' : 'Завершить игру';
+      elements.finishGameButton.classList.toggle('is-armed', finishArmed);
+      elements.cancelFinishButton.classList.toggle('hidden', !finishArmed);
+      renderGame();
+      if (state.finished) {
+        stopClock();
+        showResults();
+      } else {
+        startClock();
+        if (state.turnTimerMs) beginTurnTimer(timerRemainingMs);
+      }
+      return true;
+    } catch (error) {
+      try { window.localStorage.removeItem(SESSION_KEY); } catch (storageError) { /* Storage is unavailable. */ }
+      state = null;
+      return false;
+    }
   }
 
   function escapeHtml(value) {
@@ -114,13 +304,6 @@
 
   function shapeName(shape) {
     return ({ rectangle: 'Прямоугольник', circle: 'Круг', heart: 'Сердце', star: 'Звезда' })[shape] || 'Прямоугольник';
-  }
-
-  function scoringFormula(scoring, taskBonus = 5) {
-    const a = format(scoring.letterCoefficient);
-    const b = format(scoring.crossingCoefficient);
-    const p = format(scoring.crossingPower);
-    return `S = ${a} × L + ${b} × X^${p} + ${format(taskBonus)} × Q`;
   }
 
   function chooseTasks(count) {
@@ -195,13 +378,18 @@
 
   function showSetup() {
     stopClock();
+    pauseTurnTimer();
     elements.setupScreen.classList.remove('hidden');
     elements.gameScreen.classList.add('hidden');
     elements.newGameButton.classList.add('hidden');
+    elements.finishAction.classList.add('hidden');
     elements.finishModal.classList.add('hidden');
     state = null;
     startCell = null;
     finishArmed = false;
+    selectedTaskId = null;
+    elements.wordInput.value = '';
+    saveSession();
     if (supportsFinePointer) elements.boardShape.focus({ preventScroll: true });
   }
 
@@ -227,7 +415,7 @@
   }
 
   function updatePlayerNameFields() {
-    const count = Number(elements.playerCount.value);
+    const count = configuredPlayerCount;
     elements.playerNameFields.querySelectorAll('[data-player-field]').forEach((field) => {
       const index = Number(field.dataset.playerField);
       const visible = index <= count;
@@ -267,6 +455,7 @@
     const shape = elements.boardShape.value;
     const width = Number(elements.boardWidth.value);
     const height = Number(elements.boardHeight.value);
+    const turnTimerMs = timerDurationFromSetup();
     if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)
       || width < 2 || height < 2 || width > 50 || height > 50) {
       const badWidth = !Number.isSafeInteger(width) || width < 2 || width > 50;
@@ -277,8 +466,15 @@
       invalidField.setCustomValidity('');
       return;
     }
+    if (turnTimerMs === null) {
+      elements.customTimerSeconds.focus();
+      elements.customTimerSeconds.setCustomValidity('Укажите от 5 до 3600 секунд.');
+      elements.customTimerSeconds.reportValidity();
+      elements.customTimerSeconds.setCustomValidity('');
+      return;
+    }
 
-    const count = Number(elements.playerCount.value);
+    const count = configuredPlayerCount;
     const players = [];
     for (let i = 1; i <= count; i += 1) {
       const nameInput = elements.playerNameFields.querySelector(`[name="player${i}"]`);
@@ -312,20 +508,24 @@
     }
 
     const tasks = chooseTasks(taskCount);
-    state = Game.createGame({ width, height, shape, players, scoring, tasks, taskBonus });
+    state = Game.createGame({ width, height, shape, players, scoring, tasks, taskBonus, turnTimerMs });
+    timerRemainingMs = turnTimerMs;
     startCell = null;
     selectedTaskId = null;
     elements.wordInput.value = '';
     setDirection('horizontal');
     finishArmed = false;
-    elements.finishHint.classList.add('hidden');
+    elements.cancelFinishButton.classList.add('hidden');
     elements.finishGameButton.textContent = 'Завершить игру';
     elements.finishGameButton.classList.remove('is-armed');
     elements.setupScreen.classList.add('hidden');
     elements.gameScreen.classList.remove('hidden');
     elements.newGameButton.classList.remove('hidden');
+    elements.finishAction.classList.remove('hidden');
     renderGame();
     startClock();
+    beginTurnTimer(turnTimerMs);
+    saveSession();
     focusWordInput();
   }
 
@@ -727,11 +927,11 @@ function renderWordConnections() {
     elements.commitMoveButton.disabled = true;
 
     if (!rawWord) {
-      elements.moveMessage.textContent = 'Введите слово и выберите начальную клетку.';
+      elements.moveMessage.textContent = 'Выберите начальную клетку и введите слово. Повторно нажмите на клетку чтобы изменить направление.';
       return;
     }
     if (!startCell) {
-      elements.moveMessage.textContent = 'Теперь выберите на поле клетку, в которой начнётся слово.';
+      elements.moveMessage.textContent = 'Выберите начальную клетку и введите слово. Повторно нажмите на клетку чтобы изменить направление.';
       return;
     }
     if (!validation) {
@@ -772,7 +972,7 @@ function renderWordConnections() {
       const selected = selectedTaskId === task.id && !done;
       const row = document.createElement('label');
       row.className = `task-item${done ? ' is-completed' : ''}${selected ? ' is-selected' : ''}`;
-      row.innerHTML = `<input type="checkbox" data-task-id="${task.id}" ${done || selected ? 'checked' : ''} ${done || state.finished ? 'disabled' : ''}><span class="task-copy"><span class="task-text">${escapeHtml(task.text)}</span><small>${escapeHtml(task.category)}</small></span><strong class="task-points">+${format(state.taskBonus)}</strong>`;
+      row.innerHTML = `<input type="checkbox" data-task-id="${task.id}" ${done || selected ? 'checked' : ''} ${done || state.finished ? 'disabled' : ''}><span class="task-copy"><span class="task-text">${escapeHtml(task.text)}</span></span><strong class="task-points">+${format(state.taskBonus)}</strong>`;
       elements.tasksList.appendChild(row);
     });
   }
@@ -782,7 +982,6 @@ function renderWordConnections() {
   }
 
   function renderPlayers() {
-    const total = state.players.reduce((sum, player) => sum + player.score, 0);
     elements.playersScoreList.innerHTML = '';
     state.players.forEach((player, index) => {
       const row = document.createElement('div');
@@ -798,22 +997,29 @@ function renderWordConnections() {
       marker.style.backgroundColor = player.avatarColor;
       elements.playersScoreList.appendChild(row);
     });
-    elements.totalScore.textContent = format(total);
   }
 
   function renderHistory() {
-    elements.historyCount.textContent = String(state.words.length);
-    if (!state.words.length) {
+    const historyItems = sortedHistoryItems();
+    elements.historyCount.textContent = String(historyItems.length);
+    elements.historySortButtons.forEach(button => {
+      const active = button.dataset.historySort === historySort;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    if (!historyItems.length) {
       elements.historyList.innerHTML = '<p class="empty-history">Пока никто не ходил.</p>';
       return;
     }
 
     elements.historyList.innerHTML = '';
-    [...state.words].reverse().forEach(move => {
+    historyItems.forEach(move => {
       const item = document.createElement('div');
-      item.className = 'history-item';
+      item.className = `history-item${move.type === 'pass' ? ' history-item--pass' : ''}`;
       const player = state.players.find(entry => entry.id === move.playerId);
-      item.innerHTML = `
+      if (move.type === 'pass') {
+        item.innerHTML = `<span class="history-number">${String(move.turn).padStart(2, '0')}</span><span><span class="history-word">Пропуск хода</span><span class="history-player">${escapeHtml(player?.avatar || '')} ${escapeHtml(move.playerName)}</span></span><strong class="history-points">—</strong>`;
+      } else item.innerHTML = `
         <span class="history-number">${String(move.turn).padStart(2, '0')}</span>
         <span>
           <span class="history-word">${escapeHtml(move.text)}</span>
@@ -824,21 +1030,26 @@ function renderWordConnections() {
     });
   }
 
+  function sortedHistoryItems() {
+    return [...state.words, ...(state.passes || [])].sort((a, b) => historySort === 'score'
+      ? (b.score ?? -1) - (a.score ?? -1) || b.turn - a.turn
+      : b.turn - a.turn);
+  }
+
   function renderGame(options = {}) {
     if (!state) return;
+    updateGoogleSearchButton();
     observeBoardSize();
     const validation = currentValidation();
     if (options.previewOnly) {
       renderBoardPreview(validation);
       renderMovePreview(validation);
+      saveSession();
       return;
     }
     elements.boardCaption.textContent = `${state.width} × ${state.height} · ${shapeName(state.shape)}`;
-    elements.turnNumber.textContent = state.finished ? 'Партия завершена' : `Ход ${state.turn}`;
-    elements.currentPlayerLabel.textContent = state.finished ? 'Игра окончена' : state.players[state.currentPlayerIndex].name;
     elements.statWords.textContent = String(state.words.length);
     elements.statCrossings.textContent = String(state.intersections);
-    elements.formulaCurrent.textContent = scoringFormula(state.scoring, state.taskBonus);
     renderBoard(validation, options.redrawConnections !== false);
     renderMovePreview(validation);
     renderTasks();
@@ -850,6 +1061,8 @@ function renderWordConnections() {
     elements.directionButtons.forEach(button => { button.disabled = state.finished; });
     elements.cancelMoveButton.disabled = state.finished;
     elements.finishGameButton.disabled = state.finished;
+    updateTurnTimerDisplay();
+    saveSession();
   }
 
   function clearDraft() {
@@ -883,9 +1096,10 @@ function renderWordConnections() {
     startCell = null;
     selectedTaskId = null;
     finishArmed = false;
-    elements.finishHint.classList.add('hidden');
+    elements.cancelFinishButton.classList.add('hidden');
     elements.finishGameButton.textContent = 'Завершить игру';
     elements.finishGameButton.classList.remove('is-armed');
+    beginTurnTimer(state.turnTimerMs);
     renderGame();
     focusWordInput();
   }
@@ -896,14 +1110,16 @@ function renderWordConnections() {
       finishArmed = true;
       elements.finishGameButton.textContent = 'Подтвердить завершение';
       elements.finishGameButton.classList.add('is-armed');
-      elements.finishHint.classList.remove('hidden');
+      elements.cancelFinishButton.classList.remove('hidden');
+      saveSession();
       return;
     }
 
     state = Game.finishGame(state);
     stopClock();
+    pauseTurnTimer();
     finishArmed = false;
-    elements.finishHint.classList.add('hidden');
+    elements.cancelFinishButton.classList.add('hidden');
     elements.finishGameButton.textContent = 'Партия завершена';
     elements.finishGameButton.classList.remove('is-armed');
     renderGame();
@@ -930,15 +1146,18 @@ function renderWordConnections() {
     elements.finalWords.textContent = String(state.words.length);
     elements.finalCrossings.textContent = String(state.intersections);
     elements.finalTime.textContent = formatDuration(elapsedMilliseconds());
-    if (!state.words.length) {
+    const historyItems = sortedHistoryItems();
+    if (!historyItems.length) {
       elements.finalHistoryList.innerHTML = '<p class="empty-history">В этой партии ещё не было ходов.</p>';
     } else {
       elements.finalHistoryList.innerHTML = '';
-      [...state.words].reverse().forEach(move => {
+      historyItems.forEach(move => {
         const row = document.createElement('div');
         row.className = 'final-history-row';
         const player = state.players.find(entry => entry.id === move.playerId);
-        row.innerHTML = `<span class="final-history-turn">${String(move.turn).padStart(2, '0')}</span><span class="final-history-word">${escapeHtml(move.text)}<small>${escapeHtml(player?.avatar || '')} ${escapeHtml(move.playerName)} · ${move.intersections} ${plural(move.intersections, 'пересечение', 'пересечения', 'пересечений')}${move.task ? ` · ${escapeHtml(move.task)}` : ''}</small></span><strong>+${format(move.score)}</strong>`;
+        row.innerHTML = move.type === 'pass'
+          ? `<span class="final-history-turn">${String(move.turn).padStart(2, '0')}</span><span class="final-history-word">Пропуск хода<small>${escapeHtml(player?.avatar || '')} ${escapeHtml(move.playerName)}</small></span><strong>—</strong>`
+          : `<span class="final-history-turn">${String(move.turn).padStart(2, '0')}</span><span class="final-history-word">${escapeHtml(move.text)}<small>${escapeHtml(player?.avatar || '')} ${escapeHtml(move.playerName)} · ${move.intersections} ${plural(move.intersections, 'пересечение', 'пересечения', 'пересечений')}${move.task ? ` · ${escapeHtml(move.task)}` : ''}</small></span><strong>+${format(move.score)}</strong>`;
         elements.finalHistoryList.appendChild(row);
       });
     }
@@ -1001,14 +1220,48 @@ function renderWordConnections() {
   }
 
   elements.boardShape.addEventListener('change', updateDimensionControls);
-  elements.playerCount.addEventListener('change', updatePlayerNameFields);
+  [elements.letterCoefficient, elements.crossingCoefficient, elements.crossingPower, elements.taskBonus]
+    .forEach(input => input.addEventListener('input', updateFormulaPreview));
+  elements.turnTimerMode.addEventListener('change', () => {
+    elements.customTimerField.classList.toggle('hidden', elements.turnTimerMode.value !== 'custom');
+  });
+  function changePlayerCount(delta) {
+    configuredPlayerCount = Math.max(1, Math.min(4, configuredPlayerCount + delta));
+    elements.playerCount.value = String(configuredPlayerCount);
+    elements.decreasePlayerCount.disabled = configuredPlayerCount === 1;
+    elements.increasePlayerCount.disabled = configuredPlayerCount === 4;
+    updatePlayerNameFields();
+  }
+  elements.decreasePlayerCount.addEventListener('click', () => changePlayerCount(-1));
+  elements.increasePlayerCount.addEventListener('click', () => changePlayerCount(1));
   elements.playerNameFields.addEventListener('change', event => {
     const select = event.target.closest('[data-avatar-select]');
     if (select) updateAvatarPreview(Number(select.dataset.avatarSelect));
   });
   elements.setupForm.addEventListener('submit', startGame);
+  elements.openRulesButton.addEventListener('click', openRules);
+  elements.closeRulesButton.addEventListener('click', closeRules);
+  elements.rulesModal.addEventListener('click', event => {
+    if (event.target.classList.contains('modal-backdrop')) closeRules();
+  });
+  elements.rulesModal.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeRules();
+  });
   elements.newGameButton.addEventListener('click', beginNewGame);
-  elements.wordInput.addEventListener('input', () => renderGame({ previewOnly: true }));
+  elements.wordInput.addEventListener('input', () => {
+    updateGoogleSearchButton();
+    renderGame({ previewOnly: true });
+  });
+  elements.googleSearchButton.addEventListener('click', () => {
+    const word = elements.wordInput.value.trim();
+    if (!word) return;
+    window.open(`https://www.google.com/search?q=${encodeURIComponent(word)}`, '_blank', 'noopener,noreferrer');
+  });
+  elements.historySortButtons.forEach(button => button.addEventListener('click', () => {
+    historySort = button.dataset.historySort === 'score' ? 'score' : 'turn';
+    renderHistory();
+    saveSession();
+  }));
   elements.tasksList.addEventListener('change', event => {
     const checkbox = event.target.closest('[data-task-id]');
     if (!checkbox || !state || state.finished) return;
@@ -1055,16 +1308,35 @@ function renderWordConnections() {
   elements.finishGameButton.addEventListener('click', armOrFinishGame);
   elements.cancelFinishButton.addEventListener('click', () => {
     finishArmed = false;
-    elements.finishHint.classList.add('hidden');
+    elements.cancelFinishButton.classList.add('hidden');
     elements.finishGameButton.textContent = 'Завершить игру';
     elements.finishGameButton.classList.remove('is-armed');
+    saveSession();
   });
   elements.closeResultsButton.addEventListener('click', closeResults);
   elements.playAgainButton.addEventListener('click', showSetup);
   elements.finishModal.addEventListener('keydown', handleResultsKeydown);
 
   buildAvatarOptions();
+  changePlayerCount(0);
   updatePlayerNameFields();
   updateDimensionControls();
+  updateFormulaPreview();
+  updateGoogleSearchButton();
   observeBoardSize();
+  window.addEventListener('pagehide', () => {
+    pauseTurnTimer();
+    saveSession();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      pauseTurnTimer();
+      saveSession();
+    }
+    else if (state && !state.finished && state.turnTimerMs && timerDeadline === null) beginTurnTimer(timerRemainingMs);
+  });
+  window.addEventListener('pageshow', () => {
+    if (state && !state.finished && state.turnTimerMs && timerDeadline === null && !document.hidden) beginTurnTimer(timerRemainingMs);
+  });
+  restoreSession();
 })();

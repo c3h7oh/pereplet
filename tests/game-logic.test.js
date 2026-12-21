@@ -96,6 +96,15 @@ assert.throws(() => Game.createGame({ width: 51, height: 10, players: [{ name: '
 assert.throws(() => Game.createGame({ width: 0, height: 10, players: [{ name: 'Нулевой размер' }] }), error => error.name === 'RangeError');
 assert.throws(() => Game.createGame({ width: 10, height: 10, players: [] }), error => error.name === 'RangeError');
 
+const timedState = Game.createGame({ size: 8, players: [{ name: 'Игрок 1' }, { name: 'Игрок 2' }], turnTimerMs: 30000 });
+const skipped = Game.skipTurn(timedState);
+assert.equal(skipped.state.turn, 2);
+assert.equal(skipped.state.currentPlayerIndex, 1);
+assert.equal(skipped.state.passes.length, 1);
+assert.equal(skipped.state.passes[0].playerName, 'Игрок 1');
+assert.equal(skipped.state.players[0].score, 0);
+assert.equal(timedState.turn, 1, 'skipping a turn must not mutate the prior state');
+
 // The star adapts to rectangular boards, and the circle becomes an ellipse.
 const ellipseAllowed = (x, y) => Game.isCellAllowed(x, y, 20, 10, 'circle');
 assert.equal(ellipseAllowed(1, 5), true);
