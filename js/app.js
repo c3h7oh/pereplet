@@ -441,7 +441,6 @@
   // Возвращаем фокус обычному полю ввода слова.
   // Прокрутка страницы на некоторых мобильных браузерах при этом возможна.
   function focusWordInput() {
-    if (!supportsFinePointer) return;
     try {
       elements.wordInput.focus({ preventScroll: true });
     } catch (error) {
