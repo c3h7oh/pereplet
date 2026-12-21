@@ -66,7 +66,7 @@ main { min-height: calc(100vh - 145px); }
 h1, h2, p { margin-top: 0; }
 h1 em { color: var(--green); font-style: normal; }
 .setup-intro { max-width: 430px; }
-.setup-intro h1 { margin-bottom: 19px; font-size: clamp(38px, 4.5vw, 50px); line-height: 1.08; letter-spacing: -.05em; }
+.setup-intro h1 { margin-bottom: 19px; font-size: clamp(38px, 4.5vw, 65px); line-height: 1.08; letter-spacing: -.05em; }
 .setup-intro .rules-copy { max-width: 740px; font-size: 16px; line-height: 1.75; }
 .setup-intro .rules-copy p { margin-bottom: 17px; }
 .setup-intro .rules-copy p:last-child { margin-bottom: 0; }
