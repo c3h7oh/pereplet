@@ -98,7 +98,6 @@
   let displayedPreviewKeys = new Set();
   let boardResizeObserver = null;
   let boardResizeListenerInstalled = false;
-  const supportsFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? true;
 
   function format(value) {
     return Game.formatNumber(value);
@@ -447,6 +446,45 @@
     } catch (error) {
       elements.wordInput.focus();
     }
+  }
+
+    let scrollRestoreToken = 0;
+
+  // Старые iOS игнорируют preventScroll и доскролливают к полю ввода,
+  // когда появляется клавиатура. Возвращаем прокрутку на место,
+  // но отменяем восстановление, если пользователь сам начал скроллить.
+  function restoreScrollAfterFocus(x, y) {
+    const token = ++scrollRestoreToken;
+    const restore = () => {
+      if (token !== scrollRestoreToken) return;
+      if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
+    };
+    restore();
+    window.requestAnimationFrame(restore);
+    window.setTimeout(restore, 350);
+  }
+  window.addEventListener('touchmove', () => { scrollRestoreToken += 1; }, { passive: true });
+  window.addEventListener('wheel', () => { scrollRestoreToken += 1; }, { passive: true });
+
+  // Фокус после тапа по клетке: клавиатура открывается на телефоне,
+  // страница НЕ прокручивается к полю ввода.
+  function focusWordInputFromTap() {
+    const input = elements.wordInput;
+    if (!input || input.disabled) return;
+    const x = window.scrollX;
+    const y = window.scrollY;
+    if (document.activeElement === input) {
+      // На десктопе переоткрывать нечего. На телефоне клавиатура могла быть
+      // скрыта, хотя фокус остался: blur+focus внутри того же жеста открывает её.
+      if (window.matchMedia?.('(pointer: fine)').matches) return;
+      input.blur();
+    }
+    try {
+      input.focus({ preventScroll: true });
+    } catch (error) {
+      input.focus();
+    }
+    restoreScrollAfterFocus(x, y);
   }
 
   function startGame(event) {
@@ -1289,8 +1327,8 @@ function renderWordConnections() {
     } else {
       startCell = nextCell;
     }
+    focusWordInputFromTap();
     renderGame();
-    if (supportsFinePointer) focusWordInput();
   });
 
   elements.boardGrid.addEventListener('keydown', moveKeyboardFocus);
