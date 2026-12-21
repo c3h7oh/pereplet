@@ -20,7 +20,7 @@ assert.match(app, /function focusWordInput\(\)[\s\S]*?elements\.wordInput\.focus
 assert.match(app, /elements\.wordInput\.addEventListener\('input', \(\) => renderGame\(\{ previewOnly: true \}\)\)/u);
 assert.doesNotMatch(html, /id="game-screen"[^>]*aria-live/u);
 assert.match(html, /id="move-message"[^>]*role="status"/u);
-assert.match(app, /new window\.ResizeObserver\(redraw\)/u);
+assert.match(app, /new window\.ResizeObserver\(resize\)/u);
 assert.doesNotMatch(css, /keyboard-capture/u);
 
 console.log('All UI regression tests passed.');

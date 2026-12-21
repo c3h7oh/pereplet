@@ -89,6 +89,8 @@
   let clockHandle = null;
   let returnFocusAfterResults = null;
   let displayedPreviewKeys = new Set();
+  let boardResizeObserver = null;
+  let boardResizeListenerInstalled = false;
   const supportsFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? true;
 
   function format(value) {
@@ -111,7 +113,7 @@
   }
 
   function shapeName(shape) {
-    return ({ rectangle: 'Прямоугольник', circle: 'Круг', heart: 'Сердце', tree: 'Дерево' })[shape] || 'Прямоугольник';
+    return ({ rectangle: 'Прямоугольник', circle: 'Круг', heart: 'Сердце', star: 'Звезда' })[shape] || 'Прямоугольник';
   }
 
   function scoringFormula(scoring, taskBonus = 5) {
@@ -235,10 +237,9 @@
   }
 
   function updateDimensionControls() {
-    const isTree = elements.boardShape.value === 'tree';
-    elements.boardWidth.disabled = isTree;
-    elements.boardHeight.disabled = isTree;
-    elements.dimensionsField.classList.toggle('dimensions-field--fixed', isTree);
+    elements.boardWidth.disabled = false;
+    elements.boardHeight.disabled = false;
+    elements.dimensionsField.classList.remove('dimensions-field--fixed');
   }
 
   function setDirection(nextDirection) {
@@ -266,8 +267,8 @@
     const shape = elements.boardShape.value;
     const width = Number(elements.boardWidth.value);
     const height = Number(elements.boardHeight.value);
-    if (shape !== 'tree' && (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)
-      || width < 2 || height < 2 || width > 50 || height > 50)) {
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)
+      || width < 2 || height < 2 || width > 50 || height > 50) {
       const badWidth = !Number.isSafeInteger(width) || width < 2 || width > 50;
       const invalidField = badWidth ? elements.boardWidth : elements.boardHeight;
       invalidField.focus();
@@ -697,14 +698,22 @@ function renderWordConnections() {
 }
 
   function observeBoardSize() {
-    const redraw = () => {
-      if (state?.words?.length) renderWordConnections();
+    const resize = () => {
+      if (!state) return;
+      const viewportWidth = elements.boardGrid.parentElement.clientWidth - 4;
+      const maxCellSize = window.matchMedia?.('(max-width: 760px)').matches ? 38 : 44;
+      const size = Math.max(10, Math.min(maxCellSize,
+        (viewportWidth - 10 - 3 * (state.width - 1)) / state.width));
+      elements.boardGrid.style.setProperty('--board-cell-size', `${size}px`);
+      if (state.words.length) renderWordConnections();
     };
+    if (boardResizeObserver || boardResizeListenerInstalled) return;
     if ('ResizeObserver' in window) {
-      const observer = new window.ResizeObserver(redraw);
-      observer.observe(elements.boardGrid);
+      boardResizeObserver = new window.ResizeObserver(resize);
+      boardResizeObserver.observe(elements.boardGrid.parentElement);
     } else {
-      window.addEventListener('resize', redraw);
+      window.addEventListener('resize', resize);
+      boardResizeListenerInstalled = true;
     }
   }
 
@@ -817,6 +826,7 @@ function renderWordConnections() {
 
   function renderGame(options = {}) {
     if (!state) return;
+    observeBoardSize();
     const validation = currentValidation();
     if (options.previewOnly) {
       renderBoardPreview(validation);

@@ -96,39 +96,15 @@ assert.throws(() => Game.createGame({ width: 51, height: 10, players: [{ name: '
 assert.throws(() => Game.createGame({ width: 0, height: 10, players: [{ name: 'Нулевой размер' }] }), error => error.name === 'RangeError');
 assert.throws(() => Game.createGame({ width: 10, height: 10, players: [] }), error => error.name === 'RangeError');
 
-// The tree has a fixed, connected silhouette with a broad foot and thin branch tips.
-const tree = Game.createGame({ shape: 'tree', players: [{ name: 'Древесный игрок' }] });
-assert.equal(tree.width, Game.TREE_WIDTH);
-assert.equal(tree.height, Game.TREE_HEIGHT);
-let treeCells = 0;
-for (let y = 0; y < tree.height; y += 1) {
-  for (let x = 0; x < tree.width; x += 1) {
-    if (Game.isCellAllowed(x, y, tree.width, tree.height, 'tree')) treeCells += 1;
-  }
-}
-assert.ok(treeCells > 100 && treeCells < tree.width * tree.height);
-for (const x of [1, 9, 13, 17, 25]) assert.equal(Game.isCellAllowed(x, 0, tree.width, tree.height, 'tree'), true, `tree tip ${x} should be playable`);
-assert.equal(Game.isCellAllowed(0, 0, tree.width, tree.height, 'tree'), false);
-assert.equal(Game.isCellAllowed(8, 24, tree.width, tree.height, 'tree'), true, 'tree base should be wide');
-const treeAllowed = new Set();
-for (let y = 0; y < tree.height; y += 1) {
-  for (let x = 0; x < tree.width; x += 1) {
-    if (Game.isCellAllowed(x, y, tree.width, tree.height, 'tree')) treeAllowed.add(`${x},${y}`);
-  }
-}
-const pending = [treeAllowed.values().next().value];
-const reached = new Set(pending);
-while (pending.length) {
-  const [x, y] = pending.shift().split(',').map(Number);
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const key = `${x + dx},${y + dy}`;
-    if (treeAllowed.has(key) && !reached.has(key)) { reached.add(key); pending.push(key); }
-  }
-}
-assert.equal(reached.size, treeAllowed.size, 'tree cells must form one orthogonally connected playable area');
+// The star adapts to rectangular boards, and the circle becomes an ellipse.
+const ellipseAllowed = (x, y) => Game.isCellAllowed(x, y, 20, 10, 'circle');
+assert.equal(ellipseAllowed(1, 5), true);
+assert.equal(ellipseAllowed(0, 0), false);
+assert.equal(Game.isCellAllowed(10, 1, 20, 10, 'star'), true);
+assert.equal(Game.isCellAllowed(0, 0, 20, 10, 'star'), false);
 
 // Each selectable shape contains cells and masks some of the rectangular grid.
-for (const shape of ['circle', 'heart']) {
+for (const shape of ['circle', 'heart', 'star']) {
   let allowed = 0;
   for (let y = 0; y < 10; y += 1) {
     for (let x = 0; x < 10; x += 1) {

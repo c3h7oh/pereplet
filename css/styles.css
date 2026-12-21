@@ -123,6 +123,7 @@ h1 em { color: var(--green); font-style: normal; }
 .turn-indicator small { color: #9aa49c; font-size: 9px; }
 .turn-indicator strong { font: 700 13px "Segoe UI", Arial, sans-serif; }
 .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 20px; align-items: start; }
+.game-layout > *, .board-column, .board-card { min-width: 0; max-width: 100%; }
 .board-column { min-width: 0; display: grid; gap: 15px; }
 .board-card { padding: 20px; }
 .board-card-top { align-items: center; margin-bottom: 17px; }
@@ -130,9 +131,9 @@ h1 em { color: var(--green); font-style: normal; }
 .board-card-top .mini-label { margin: 0; font-size: 8px; }
 .board-card-top strong { font: 700 13px "Segoe UI", Arial, sans-serif; }
 .board-coordinate-note { color: #9aa49b; font-size: 10px; }
-.board-viewport { max-width: 100%; overflow: auto; padding: 2px 2px 6px; }
+.board-viewport { display: block; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 2px 2px 6px; }
 .board-grid {
-  --board-cell-size: clamp(30px, 3.9vw, 44px);
+  --board-cell-size: 44px;
   display: grid;
   gap: 3px;
   width: max-content;
@@ -144,7 +145,7 @@ h1 em { color: var(--green); font-style: normal; }
 .cell {
   position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0;
   border: 1px solid #e2e8df; border-radius: 5px; background: #fffefa; color: #263a31;
-  font: 700 clamp(12px, 1.5vw, 17px)/1 "Segoe UI", Arial, sans-serif;
+  font: 700 clamp(8px, 1.5vw, 17px)/1 "Segoe UI", Arial, sans-serif;
   transition: background .12s, border-color .12s, transform .12s;
 }
 .cell:hover:not(:disabled) { z-index: 1; border-color: #78a18b; background: #f3f8f1; }
@@ -425,7 +426,7 @@ h1 em { color: var(--green); font-style: normal; }
   .stats-card { grid-area: stats; min-width: 0; }
   .history-card { grid-area: history; min-width: 0; }
   .finish-panel { grid-area: finish; }
-  .board-grid { --board-cell-size: clamp(23px, 6.2vw, 38px); }
+  .board-grid { --board-cell-size: 38px; }
   .move-controls { grid-template-columns: 1fr; }
 }
 
