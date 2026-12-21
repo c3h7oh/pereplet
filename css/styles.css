@@ -40,7 +40,7 @@ button:disabled { cursor: not-allowed; }
   border-bottom: 1px solid rgba(47, 67, 57, .1);
 }
 .brand { display: inline-flex; align-items: center; gap: 19px; }
-.brand-name { color: #51a164; font: 400 30px/.95 "Rubik Bubbles", cursive; letter-spacing: .04em; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+.brand-name { color: #51a164; font: 400 40px/.95 "Rubik Bubbles", cursive; letter-spacing: .04em; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
 .brand-grid { display: grid; grid-template-columns: repeat(4, 14px); grid-template-rows: repeat(4, 14px); gap: 3px; transform: rotate(-7deg); }
 .logo-cell { display: grid; place-items: center; border: 1px solid #b9d2c1; border-radius: 3px; color: #577862; background: #f4f7f0; font: 700 9px/1 "Segoe UI", Arial, sans-serif; }
 .logo-cell.logo-top { border-color: #70a889; color: #fffefa; background: #438365; }
@@ -265,8 +265,9 @@ h1 em { color: var(--green); font-style: normal; }
 }
 @media (max-width: 760px) {
   .app-shell { width: calc(100% - 28px); }
-  .topbar { height: 66px; }
+  .topbar { height: 82px; }
   .offline-label { display: none; }
+  .brand-name { display: none; }
   .game-screen { padding-top: 24px; }
   .game-heading { align-items: center; gap: 10px; }
   .game-heading h1 { font-size: 29px; }
@@ -280,6 +281,7 @@ h1 em { color: var(--green); font-style: normal; }
   .direction-button { font-size: 9px; }
 }
 @media (max-width: 520px) {
+  .brand-name { display: none; }
   .setup-screen { margin-top: 25px; }
   .setup-card { padding: 22px 18px; }
   .settings-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -446,7 +448,7 @@ h1 em { color: var(--green); font-style: normal; }
 .turn-timer.is-warning { color: #d47a26; }
 .turn-timer.is-critical { color: #c33f3f; animation: timer-blink 1.2s steps(2, start) infinite; }
 .turn-timer.is-paused { opacity: .68; }
-.board-turn-status { flex: 1; color: #b45d36; font-size: 14px; font-weight: 700; text-align: center; }
+.board-turn-status { flex: 1; color: #b45d36; font-size: 12px; font-weight: 700; text-align: center; }
 @keyframes timer-blink { to { visibility: hidden; } }
 .preview-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); gap: 12px; }
 .preview-metrics small { white-space: nowrap; }

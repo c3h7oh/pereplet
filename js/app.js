@@ -204,7 +204,7 @@
     timeoutMessageHandle = window.setTimeout(() => {
       elements.boardTurnStatus.classList.add('hidden');
       timeoutMessageHandle = null;
-    }, 5000);
+    }, 4000);
   }
 
   function saveSession() {
