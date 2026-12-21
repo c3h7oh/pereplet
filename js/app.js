@@ -439,9 +439,13 @@
   }
 
   // Возвращаем фокус обычному полю ввода слова.
-  // Прокрутка страницы на некоторых мобильных браузерах при этом возможна.
   function focusWordInput() {
-    elements.wordInput.focus();
+    if (document.activeElement === elements.wordInput) return;
+    try {
+      elements.wordInput.focus({ preventScroll: true });
+    } catch (error) {
+      elements.wordInput.focus();
+    }
   }
 
   function startGame(event) {
@@ -1278,7 +1282,6 @@ function renderWordConnections() {
   elements.boardGrid.addEventListener('click', event => {
     const cell = event.target.closest('.cell');
     if (!cell || !state || state.finished || cell.disabled) return;
-    // Focus within the tap handler before rendering to keep mobile keyboard activation.
     focusWordInput();
     const nextCell = { x: Number(cell.dataset.x), y: Number(cell.dataset.y) };
     if (startCell && startCell.x === nextCell.x && startCell.y === nextCell.y) {
@@ -1287,8 +1290,6 @@ function renderWordConnections() {
       startCell = nextCell;
     }
     renderGame();
-    // После выбора клетки можно сразу печатать слово.
-    focusWordInput();
   });
 
   elements.boardGrid.addEventListener('keydown', moveKeyboardFocus);
