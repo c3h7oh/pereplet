@@ -172,6 +172,10 @@ h1 em { color: var(--green); font-style: normal; }
 .cell--start-down::after {
   position: absolute;
   z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
   color: #477f64;
   font: 700 16px/1 "Segoe UI", Arial, sans-serif;
   pointer-events: none;
@@ -179,12 +183,12 @@ h1 em { color: var(--green); font-style: normal; }
 .cell--start-right::after {
   content: '>';
   top: 50%;
-  right: -9px; 
+  right: -8px;
   transform: translateY(-50%);
 }
 .cell--start-down::after {
   content: '>';
-  bottom: -13px;
+  bottom: -8px;
   left: 50%;
   transform: translateX(-50%) rotate(90deg);
 }
