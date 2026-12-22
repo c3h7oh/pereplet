@@ -22,6 +22,9 @@ assert.match(css, /\.cell--start-down::after[\s\S]*?content: '⟩'[\s\S]*?rotate
 assert.match(css, /\.cell--selected \{ outline: 2px solid #477f64/u);
 assert.match(css, /font: 700 16px\/1[\s\S]*?color: #477f64/u);
 assert.doesNotMatch(css, /\.cell--start-right::after[\s\S]*?text-shadow/u);
+assert.match(css, /\.board-grid > \.cell\.cell--selected \{[\s\S]*?z-index: 3/u);
+assert.match(css, /\.cell--start-right::after \{[\s\S]*?right: -8px/u);
+assert.match(css, /\.cell--start-down::after \{[\s\S]*?bottom: -8px;[\s\S]*?left: 50%;[\s\S]*?translateX\(-50%\) rotate\(90deg\)/u);
 assert.match(app, /function updateFormulaPreview\(\)/u);
 assert.match(css, /\.formula-note sup/u);
 assert.doesNotMatch(html, /board-keyboard-input|keyboard-capture/u);
