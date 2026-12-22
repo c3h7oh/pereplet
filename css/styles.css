@@ -177,18 +177,20 @@ h1 em { color: var(--green); font-style: normal; }
   width: 16px;
   height: 16px;
   color: #477f64;
+  text-shadow: none;
   font: 700 16px/1 "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
   pointer-events: none;
 }
 .cell--start-right::after {
   content: '>';
   top: 50%;
-  right: -8px;
+  right: -16px;
   transform: translateY(-50%);
 }
 .cell--start-down::after {
   content: '>';
-  bottom: -8px;
+  bottom: -16px;
   left: 50%;
   transform: translateX(-50%) rotate(90deg);
 }
@@ -548,10 +550,3 @@ h1 em { color: var(--green); font-style: normal; }
 .board-grid > .cell.cell--selected {
   z-index: 3;
 }
-.cell--start-right::after,
-.cell--start-down::after {
-  color: #477f64;
-  font-size: 15px;
-  text-shadow: none;
-}
-
