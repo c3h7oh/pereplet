@@ -173,21 +173,20 @@ h1 em { color: var(--green); font-style: normal; }
   position: absolute;
   z-index: 4;
   color: #477f64;
-  font: 700 18px/1 "Segoe UI", Arial, sans-serif;
+  font: 700 16px/1 "Segoe UI", Arial, sans-serif;
   pointer-events: none;
-  text-shadow: 0 0 2px #fffefa;
 }
 .cell--start-right::after {
   content: '⟩';
   top: 50%;
-  right: 1px;
+  right: -5px;
   transform: translateY(-50%);
 }
 .cell--start-down::after {
-  content: '⌄';
-  bottom: 1px;
+  content: '⟩';
+  bottom: -5px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) rotate(90deg);
 }
 .cell--void { visibility: hidden; pointer-events: none; }
 .cell-letter { position: relative; z-index: 1; }
