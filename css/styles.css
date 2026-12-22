@@ -177,14 +177,14 @@ h1 em { color: var(--green); font-style: normal; }
   pointer-events: none;
 }
 .cell--start-right::after {
-  content: '⟩';
+  content: '>';
   top: 50%;
-  right: -5px;
+  right: -9px; 
   transform: translateY(-50%);
 }
 .cell--start-down::after {
-  content: '⟩';
-  bottom: -5px;
+  content: '>';
+  bottom: -13px;
   left: 50%;
   transform: translateX(-50%) rotate(90deg);
 }
@@ -549,14 +549,7 @@ h1 em { color: var(--green); font-style: normal; }
 .cell--start-right::after,
 .cell--start-down::after {
   color: #477f64;
-  font-size: 16px;
+  font-size: 15px;
   text-shadow: none;
 }
-.cell--start-right::after {
-  right: -8px;
-}
-.cell--start-down::after {
-  bottom: -8px;
-  left: 50%;
-  transform: translateX(-50%) rotate(90deg);
-}
+
