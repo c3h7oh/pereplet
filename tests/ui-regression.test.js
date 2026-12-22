@@ -17,7 +17,7 @@ assert.match(html, /id="formula-preview"/u);
 assert.match(html, /<details class="advanced-settings">[\s\S]*?За букву/u);
 assert.match(app, /function applyStartCellIndicator\(button, x, y\)/u);
 assert.match(app, /direction === 'vertical' \? 'cell--start-down' : 'cell--start-right'/u);
-assert.match(css, /\.cell--start-right::after[\s\S]*?content: '›'/u);
+assert.match(css, /\.cell--start-right::after[\s\S]*?content: '⟩'/u);
 assert.match(css, /\.cell--start-down::after[\s\S]*?content: '⌄'/u);
 assert.match(css, /\.cell--selected \{ outline: 2px solid #477f64/u);
 assert.match(app, /function updateFormulaPreview\(\)/u);
