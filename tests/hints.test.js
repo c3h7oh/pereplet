@@ -52,6 +52,14 @@ const mockGame = {
 let hints = Hints.findHints(makeState(['К', 'О', null]), Hints.createIndex(['КОТ']), mockGame);
 assert.ok(hints.some(item => item.word === 'КОТ' && item.startX === 0 && item.startY === 0));
 
+// One occupied letter is not enough to produce a hint.
+hints = Hints.findHints(makeState(['К', null, null]), Hints.createIndex(['КОТ']), mockGame);
+assert.equal(hints.length, 0);
+
+// A fully occupied segment is not a hint because it has no empty cell to fill.
+hints = Hints.findHints(makeState(['К', 'О']), Hints.createIndex(['КО']), mockGame);
+assert.equal(hints.length, 0);
+
 // The same matching rules apply to vertical columns.
 const columnState = {
   width: 1,
