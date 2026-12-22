@@ -201,7 +201,8 @@
       const details = document.createElement('span');
       details.className = 'hint-meta';
       const orientation = hint.orientation === 'horizontal' ? 'Горизонтально' : 'Вертикально';
-      details.textContent = `${orientation} · ${hint.knownLetters} букв на поле · ${hint.intersections} ${plural(hint.intersections, 'пересечение', 'пересечения', 'пересечений')}`;
+      const position = `ряд ${hint.startY + 1}, столбец ${hint.startX + 1}`;
+      details.textContent = `${orientation} · ${position} · ${hint.knownLetters} букв на поле`;
 
       button.append(word, details);
       elements.hintsList.appendChild(button);
