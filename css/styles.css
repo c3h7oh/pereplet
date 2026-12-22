@@ -168,6 +168,27 @@ h1 em { color: var(--green); font-style: normal; }
 .cell--intersection { border: 2px solid #d4a84e; background: #fff0c8; color: #694d17; }
 .cell--conflict { border: 2px solid #d77c6b; background: #fbe0d8; color: #9b4134; }
 .cell--selected { outline: 2px solid #477f64; outline-offset: 1px; }
+.cell--start-right::after,
+.cell--start-down::after {
+  position: absolute;
+  z-index: 3;
+  color: #477f64;
+  font: 700 15px/1 "Segoe UI", Arial, sans-serif;
+  pointer-events: none;
+  text-shadow: 0 0 2px #fffefa;
+}
+.cell--start-right::after {
+  content: '›';
+  top: 50%;
+  right: -5px;
+  transform: translateY(-50%);
+}
+.cell--start-down::after {
+  content: '⌄';
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
 .cell--void { visibility: hidden; pointer-events: none; }
 .cell-letter { position: relative; z-index: 1; }
 .cell-cross-mark { position: absolute; top: 2px; right: 3px; width: 4px; height: 4px; border-radius: 50%; background: #be8d32; }
