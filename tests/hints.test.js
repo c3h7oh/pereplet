@@ -77,4 +77,12 @@ hints = Hints.findHints(
 );
 assert.ok(hints.some(item => item.word === 'КОТ' && item.startX === 7));
 
+// The search supports words longer than the former 20-character input limit.
+const longWord = 'А'.repeat(21);
+const longRow = Array(21).fill(null);
+longRow[0] = 'А';
+longRow[20] = 'А';
+hints = Hints.findHints(makeState(longRow), Hints.createIndex([longWord]), mockGame);
+assert.ok(hints.some(item => item.word === longWord && item.length === 21));
+
 console.log('All dictionary hint tests passed.');
