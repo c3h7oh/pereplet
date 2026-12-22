@@ -665,12 +665,14 @@ function applyIntersectionColors(button, existing) {
   function applyStartCellIndicator(button, x, y, validation) {
     if (!startCell || startCell.x !== x || startCell.y !== y) return;
 
+    // The selected-cell frame remains visible; only the direction marker is conditional.
+    button.classList.add('cell--selected');
+
     const previewLetters = (validation?.preview?.cells || []).filter(cell =>
       Boolean(cell.letter) && (cell.status === 'empty' || cell.status === 'intersection')
     );
     if (previewLetters.length >= 2) return;
 
-    button.classList.add('cell--selected');
     button.classList.add(direction === 'vertical' ? 'cell--start-down' : 'cell--start-right');
   }
 
