@@ -216,7 +216,7 @@
           return response.text();
         })
         .then(text => {
-          const index = window.WordGridHints.createIndex(text.split(/\\r?\\n/));
+          const index = window.WordGridHints.createIndex(text.split(/\r?\n/));
           if (!index.wordCount) throw new Error('В файле словаря не найдено подходящих слов.');
           return index;
         })
