@@ -1,8 +1,8 @@
 (function (global) {
   'use strict';
 
-  const MAX_WORD_LENGTH = 20;
-  const WORD_PATTERN = /^[А-ЯЁ]{2,20}$/u;
+  const MAX_WORD_LENGTH = 50;
+  const WORD_PATTERN = /^[А-ЯЁ]{2,50}$/u;
 
   function createIndex(entries) {
     const byLength = new Map();
