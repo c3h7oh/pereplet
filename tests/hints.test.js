@@ -52,6 +52,19 @@ const mockGame = {
 let hints = Hints.findHints(makeState(['К', 'О', null]), Hints.createIndex(['КОТ']), mockGame);
 assert.ok(hints.some(item => item.word === 'КОТ' && item.startX === 0 && item.startY === 0));
 
+// The same matching rules apply to vertical columns.
+const columnState = {
+  width: 1,
+  height: 3,
+  shape: 'rectangle',
+  board: {
+    '0,0': { letter: 'К', wordIds: [1] },
+    '0,1': { letter: 'О', wordIds: [1] }
+  }
+};
+hints = Hints.findHints(columnState, Hints.createIndex(['КОТ']), mockGame);
+assert.ok(hints.some(item => item.word === 'КОТ' && item.orientation === 'vertical' && item.startY === 0));
+
 // The search may extend from the anchors, but cannot cross an occupied mismatch or the board edge.
 hints = Hints.findHints(
   makeState(['Х', null, 'К', 'О', null, null, 'Х']),
