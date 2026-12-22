@@ -167,25 +167,25 @@ h1 em { color: var(--green); font-style: normal; }
 .cell--preview { border-color: #a6c8af; background: #dcebdd; color: #23573f; }
 .cell--intersection { border: 2px solid #d4a84e; background: #fff0c8; color: #694d17; }
 .cell--conflict { border: 2px solid #d77c6b; background: #fbe0d8; color: #9b4134; }
-.cell--selected { outline: 2px solid #477f64; outline-offset: 1px; }
+.cell--selected { z-index: 3; outline: 2px solid #477f64; outline-offset: 1px; }
 .cell--start-right::after,
 .cell--start-down::after {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   color: #477f64;
-  font: 700 15px/1 "Segoe UI", Arial, sans-serif;
+  font: 700 18px/1 "Segoe UI", Arial, sans-serif;
   pointer-events: none;
   text-shadow: 0 0 2px #fffefa;
 }
 .cell--start-right::after {
-  content: '›';
+  content: '⟩';
   top: 50%;
-  right: -5px;
+  right: 1px;
   transform: translateY(-50%);
 }
 .cell--start-down::after {
   content: '⌄';
-  bottom: -6px;
+  bottom: 1px;
   left: 50%;
   transform: translateX(-50%);
 }
