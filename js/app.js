@@ -662,8 +662,14 @@ function applyIntersectionColors(button, existing) {
   return true;
 }
 
-  function applyStartCellIndicator(button, x, y) {
+  function applyStartCellIndicator(button, x, y, validation) {
     if (!startCell || startCell.x !== x || startCell.y !== y) return;
+
+    const previewLetters = (validation?.preview?.cells || []).filter(cell =>
+      Boolean(cell.letter) && (cell.status === 'empty' || cell.status === 'intersection')
+    );
+    if (previewLetters.length >= 2) return;
+
     button.classList.add('cell--selected');
     button.classList.add(direction === 'vertical' ? 'cell--start-down' : 'cell--start-right');
   }
@@ -727,7 +733,7 @@ function applyIntersectionColors(button, existing) {
     applyPlayerCellColor(button, wordColorsForCell(existing));
   }
 }
-        applyStartCellIndicator(button, x, y);
+        applyStartCellIndicator(button, x, y, validation);
 
         let displayedLetter = existing?.letter || '';
         if (preview) {
@@ -795,7 +801,7 @@ function applyIntersectionColors(button, existing) {
           applyPlayerCellColor(button, wordColorsForCell(existing));
         }
       }
-      applyStartCellIndicator(button, x, y);
+      applyStartCellIndicator(button, x, y, validation);
 
       let displayedLetter = existing?.letter || '';
       if (preview) {
