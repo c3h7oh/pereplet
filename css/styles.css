@@ -540,3 +540,23 @@ h1 em { color: var(--green); font-style: normal; }
   .players-score-list--horizontal .player-score-row { flex: 0 0 calc(50% - 4px); }
   .players-score-list--horizontal .player-marker { flex-basis: 80px; width: 80px; }
 }
+
+
+/* Keep the start-cell marker above every neighboring board tile. */
+.board-grid > .cell.cell--selected {
+  z-index: 3;
+}
+.cell--start-right::after,
+.cell--start-down::after {
+  color: #477f64;
+  font-size: 16px;
+  text-shadow: none;
+}
+.cell--start-right::after {
+  right: -8px;
+}
+.cell--start-down::after {
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(90deg);
+}
