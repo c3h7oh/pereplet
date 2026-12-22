@@ -34,6 +34,11 @@ assert.match(app, /elements\.wordInput\.addEventListener\('input', \(\) => \{[\s
 assert.match(app, /https:\/\/www\.google\.com\/search\?q=\$\{encodeURIComponent\(word\)\}/u);
 assert.doesNotMatch(html, /id="game-screen"[^>]*aria-live/u);
 assert.match(html, /id="move-message"[^>]*role="status"/u);
+assert.match(html, /id="find-hints-button"/u);
+assert.match(html, /id="hints-list"/u);
+assert.match(html, /<script defer src="js/hints.js"><\\/script>/u);
+assert.match(app, /window\\.WordGridHints\\.findHints\\(state, dictionary, Game\\)/u);
+assert.match(app, /function selectHint\\(hint\\)[\\s\\S]*?renderGame\\(\\)/u);
 assert.match(app, /new window\.ResizeObserver\(resize\)/u);
 assert.doesNotMatch(css, /keyboard-capture/u);
 
