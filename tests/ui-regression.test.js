@@ -18,7 +18,7 @@ assert.match(html, /<details class="advanced-settings">[\s\S]*?За букву/u
 assert.match(app, /function applyStartCellIndicator\(button, x, y\)/u);
 assert.match(app, /direction === 'vertical' \? 'cell--start-down' : 'cell--start-right'/u);
 assert.match(css, /\.cell--start-right::after[\s\S]*?content: '>'[\s\S]*?right: -16px/u);
-assert.match(css, /\.cell--start-down::after[\s\S]*?content: '⟩'[\s\S]*?rotate\(90deg\)/u);
+assert.match(css, /\.cell--start-down::after[\s\S]*?content: '>'[\s\S]*?rotate\(90deg\)/u);
 assert.match(css, /\.cell--selected \{[\s\S]*?outline: 2px solid #477f64/u);
 assert.match(css, /font: 700 16px\/1[\s\S]*?color: #477f64/u);
 assert.doesNotMatch(css, /\.cell--start-right::after[\s\S]*?text-shadow/u);
