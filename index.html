@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/styles.css">
   <script defer src="js/game-logic.js"></script>
   <script defer src="js/tasks-data.js"></script>
+  <script defer src="js/hints.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -197,6 +198,18 @@
                 <div id="board-grid" class="board-grid" role="group" aria-label="Игровое поле"></div>
               </div>
             </div>
+
+            <section class="side-card hints-card" aria-labelledby="hints-title">
+              <div class="side-card-heading">
+                <div>
+                  <span class="mini-label">ПОМОЩЬ</span>
+                  <h2 id="hints-title">Подсказки</h2>
+                </div>
+                <button id="find-hints-button" class="button button-quiet" type="button">Найти подсказки</button>
+              </div>
+              <p id="hints-status" class="hints-status" role="status" aria-live="polite">Нажмите «Найти подсказки», чтобы проверить текущее поле.</p>
+              <div id="hints-list" class="hints-list"></div>
+            </section>
 
             <div class="board-bottom-panels">
               <section class="side-card stats-card">
