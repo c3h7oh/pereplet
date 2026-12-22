@@ -550,3 +550,43 @@ h1 em { color: var(--green); font-style: normal; }
 .board-grid > .cell.cell--selected {
   z-index: 3;
 }
+
+
+/* Dictionary-based word hints */
+.hints-card { padding: 16px 18px; }
+.hints-card .side-card-heading { align-items: center; gap: 12px; margin-bottom: 10px; }
+.hints-card .side-card-heading h2 { font-size: 18px; }
+.hints-status { margin: 0; color: #89958c; font-size: 11px; line-height: 1.5; }
+.hints-status.is-error { color: #b45d36; }
+.hints-list { display: grid; gap: 6px; max-height: min(42vh, 360px); margin-top: 10px; overflow-y: auto; }
+.hint-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-width: 0; padding: 9px 11px;
+  border: 1px solid #e5eae2; border-radius: 9px;
+  color: var(--ink); background: #fbfcf8; text-align: left;
+  transition: border-color .12s, background .12s;
+}
+.hint-item:hover { border-color: #a9c5ad; background: #f2f7ef; }
+.hint-item.is-selected { border-color: #7fa78b; background: #eaf3e9; }
+.hint-word { flex: 0 0 auto; color: #315e46; font-size: 14px; letter-spacing: .035em; }
+.hint-meta { min-width: 0; color: #89958c; font-size: 10px; text-align: right; }
+
+@media (max-width: 760px) {
+  .game-layout {
+    grid-template-areas:
+      "board"
+      "hints"
+      "move"
+      "tasks"
+      "stats"
+      "history";
+  }
+  .hints-card { grid-area: hints; min-width: 0; }
+}
+
+@media (max-width: 520px) {
+  .hints-card { padding: 14px 13px; }
+  .hints-card .side-card-heading { align-items: flex-start; }
+  .hint-item { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .hint-meta { text-align: left; }
+}
