@@ -1244,6 +1244,8 @@ function renderWordConnections() {
     if (state?.finished) return;
     elements.wordInput.value = '';
     startCell = null;
+    selectedHintKey = null;
+    renderHintResults();
     renderGame();
     focusWordInput();
   }
