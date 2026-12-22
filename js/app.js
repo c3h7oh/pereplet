@@ -17,6 +17,41 @@
     { face: '(╬ಠ益ಠ)', label: 'Сердитый', color: '#f0b3a5' }
   ];
   const SESSION_KEY = 'pereplet.game-session.v1';
+  const LENGTH_SHADING = {
+    cap: 15,
+    lightShort: 90,
+    lightLong: 40,
+    satShort: 15,
+    satLong: 75
+  };
+
+  function hueFromHex(hex) {
+    const match = String(hex || '').match(/^#?([0-9a-f]{6})$/i);
+    if (!match) return 152;
+    const value = match[1];
+    const r = parseInt(value.slice(0, 2), 16) / 255;
+    const g = parseInt(value.slice(2, 4), 16) / 255;
+    const b = parseInt(value.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const delta = max - min;
+    if (delta === 0) return 0;
+    let hue;
+    if (max === r) hue = ((g - b) / delta) % 6;
+    else if (max === g) hue = (b - r) / delta + 2;
+    else hue = (r - g) / delta + 4;
+    return (hue * 60 + 360) % 360;
+  }
+
+  function lengthShadedColor(player, length, lightnessMultiplier = 1) {
+    const t = (Math.min(LENGTH_SHADING.cap, Math.max(2, length)) - 2) / 13;
+    const lightness = (LENGTH_SHADING.lightShort
+      - (LENGTH_SHADING.lightShort - LENGTH_SHADING.lightLong) * t) * lightnessMultiplier;
+    const saturation = LENGTH_SHADING.satShort
+      + (LENGTH_SHADING.satLong - LENGTH_SHADING.satShort) * t;
+    const hue = hueFromHex(player?.avatarColor);
+    return `hsl(${hue.toFixed(1)}, ${saturation.toFixed(1)}%, ${lightness.toFixed(1)}%)`;
+  }
 
   const elements = {
     openRulesButton: $('#open-rules-button'),
@@ -571,15 +606,15 @@
     return Game.validateMove(state, elements.wordInput.value, startCell.x, startCell.y, direction);
   }
 
-  function playerColorsForCell(cell) {
+  function wordColor(word, lightnessMultiplier = 1) {
+    const player = state.players.find(item => item.id === word.playerId);
+    return player ? lengthShadedColor(player, word.length, lightnessMultiplier) : 'hsl(152, 15%, 90%)';
+  }
+
+  function wordColorsForCell(cell) {
     if (!cell) return [];
-    const playerIds = new Set();
-    cell.wordIds.forEach(wordId => {
-      const word = state.words.find(item => item.id === wordId);
-      if (word) playerIds.add(word.playerId);
-    });
-    return [...playerIds].map(playerId => state.players.find(player => player.id === playerId))
-      .filter(Boolean).map(player => player.avatarColor);
+    return cell.wordIds.map(wordId => state.words.find(item => item.id === wordId))
+      .filter(Boolean).map(word => wordColor(word));
   }
 
   function applyPlayerCellColor(button, colors) {
@@ -609,26 +644,18 @@ function applyIntersectionColors(button, existing) {
 
   if (!horizontal || !vertical) return false;
 
-  const horizontalPlayer = state.players.find(
-    player => player.id === horizontal.playerId
-  );
-
-  const verticalPlayer = state.players.find(
-    player => player.id === vertical.playerId
-  );
-
-  if (!horizontalPlayer || !verticalPlayer) return false;
+  const horizontalColor = wordColor(horizontal);
+  const verticalColor = wordColor(vertical);
 
   button.classList.add('cell--player-colored');
-
   button.style.backgroundColor = 'transparent';
   button.style.backgroundImage = `
     conic-gradient(
       from -45deg,
-      ${verticalPlayer.avatarColor} 0deg 90deg,
-      ${horizontalPlayer.avatarColor} 90deg 180deg,
-      ${verticalPlayer.avatarColor} 180deg 270deg,
-      ${horizontalPlayer.avatarColor} 270deg 360deg
+      ${verticalColor} 0deg 90deg,
+      ${horizontalColor} 90deg 180deg,
+      ${verticalColor} 180deg 270deg,
+      ${horizontalColor} 270deg 360deg
     )
   `;
 
@@ -691,7 +718,7 @@ function applyIntersectionColors(button, existing) {
   if (isIntersection && applyIntersectionColors(button, existing)) {
     // Используем отдельную окраску пересечения.
   } else if (!preview || preview.status === 'intersection') {
-    applyPlayerCellColor(button, playerColorsForCell(existing));
+    applyPlayerCellColor(button, wordColorsForCell(existing));
   }
 }
         if (startCell && startCell.x === x && startCell.y === y) button.classList.add('cell--selected');
@@ -705,7 +732,7 @@ function applyIntersectionColors(button, existing) {
             button.classList.add('cell--intersection');
           } else if (preview.status === 'empty') {
             button.classList.add('cell--preview');
-            if (activePlayer) button.style.backgroundColor = activePlayer.avatarColor;
+            if (activePlayer) button.style.backgroundColor = lengthShadedColor(activePlayer, elements.wordInput.value.trim().length);
           }
           if (!existing) displayedLetter = preview.letter;
           if (preview.status === 'intersection') {
@@ -759,7 +786,7 @@ function applyIntersectionColors(button, existing) {
         if (existing.wordIds.length > 1 && applyIntersectionColors(button, existing)) {
           // Keep the established owner colors for crossed cells.
         } else if (!preview || preview.status === 'intersection') {
-          applyPlayerCellColor(button, playerColorsForCell(existing));
+          applyPlayerCellColor(button, wordColorsForCell(existing));
         }
       }
       if (startCell?.x === x && startCell?.y === y) button.classList.add('cell--selected');
@@ -772,7 +799,7 @@ function applyIntersectionColors(button, existing) {
           button.classList.add('cell--intersection');
         } else if (preview.status === 'empty') {
           button.classList.add('cell--preview');
-          if (activePlayer) button.style.backgroundColor = activePlayer.avatarColor;
+          if (activePlayer) button.style.backgroundColor = lengthShadedColor(activePlayer, elements.wordInput.value.trim().length);
         }
         if (!existing) displayedLetter = preview.letter;
         if (preview.status === 'intersection') {
@@ -790,15 +817,6 @@ function applyIntersectionColors(button, existing) {
       }
     });
     displayedPreviewKeys = nextKeys;
-  }
-
-  function darkenColor(hex, amount = 0.20) {
-    const match = String(hex || '').match(/^#([0-9a-f]{6})$/i);
-    if (!match) return hex || '#aeb9ad';
-    const value = match[1];
-    const channels = [0, 2, 4].map(index => parseInt(value.slice(index, index + 2), 16));
-    return '#' + channels.map(channel => Math.round(channel * (1 - amount))
-      .toString(16).padStart(2, '0')).join('');
   }
 
 function renderWordConnections() {
@@ -875,14 +893,14 @@ function renderWordConnections() {
     const last = cells[cells.length - 1];
 
     // 1. Линия, соединяющая буквы слова.
-    const wordColor = darkenColor(player.avatarColor, 0.20);
+    const wordLineColor = lengthShadedColor(player, word.length, 0.8);
 
     addLine(
       first.cx,
       first.cy,
       last.cx,
       last.cy,
-      wordColor,
+      wordLineColor,
       cellSize * 0.1
     );
 
