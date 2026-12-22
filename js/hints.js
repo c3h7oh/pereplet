@@ -16,13 +16,11 @@
       let group = byLength.get(word.length);
       if (!group) {
         group = {
-          words: [],
           byPair: new Map()
         };
         byLength.set(word.length, group);
       }
 
-      group.words.push(word);
       for (let first = 0; first < word.length - 1; first += 1) {
         for (let second = first + 1; second < word.length; second += 1) {
           const key = `${first}:${word[first]}:${second}:${word[second]}`;
