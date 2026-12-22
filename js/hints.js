@@ -17,20 +17,22 @@
       if (!group) {
         group = {
           words: [],
-          byPosition: Array.from({ length: word.length }, () => new Map())
+          byPair: new Map()
         };
         byLength.set(word.length, group);
       }
 
       group.words.push(word);
-      for (let position = 0; position < word.length; position += 1) {
-        const letter = word[position];
-        let bucket = group.byPosition[position].get(letter);
-        if (!bucket) {
-          bucket = [];
-          group.byPosition[position].set(letter, bucket);
+      for (let first = 0; first < word.length - 1; first += 1) {
+        for (let second = first + 1; second < word.length; second += 1) {
+          const key = `${first}:${word[first]}:${second}:${word[second]}`;
+          let bucket = group.byPair.get(key);
+          if (!bucket) {
+            bucket = [];
+            group.byPair.set(key, bucket);
+          }
+          bucket.push(word);
         }
-        bucket.push(word);
       }
     }
 
@@ -80,10 +82,16 @@
               if (!group) continue;
 
               let candidateBucket = null;
-              for (const anchor of known) {
-                const bucket = group.byPosition[anchor.position].get(anchor.letter) || [];
-                if (!candidateBucket || bucket.length < candidateBucket.length) candidateBucket = bucket;
-                if (candidateBucket.length === 0) break;
+              for (let first = 0; first < known.length - 1; first += 1) {
+                for (let second = first + 1; second < known.length; second += 1) {
+                  const a = known[first];
+                  const b = known[second];
+                  const key = `${a.position}:${a.letter}:${b.position}:${b.letter}`;
+                  const bucket = group.byPair.get(key) || [];
+                  if (!candidateBucket || bucket.length < candidateBucket.length) candidateBucket = bucket;
+                  if (candidateBucket.length === 0) break;
+                }
+                if (candidateBucket?.length === 0) break;
               }
               if (!candidateBucket?.length) continue;
 
