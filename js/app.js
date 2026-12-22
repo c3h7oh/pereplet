@@ -662,6 +662,12 @@ function applyIntersectionColors(button, existing) {
   return true;
 }
 
+  function applyStartCellIndicator(button, x, y) {
+    if (!startCell || startCell.x !== x || startCell.y !== y) return;
+    button.classList.add('cell--selected');
+    button.classList.add(direction === 'vertical' ? 'cell--start-down' : 'cell--start-right');
+  }
+
   function renderBoard(validation, redrawConnections = true) {
     const previewCells = validation?.preview?.cells || [];
     const previewByIndex = new Map(previewCells
@@ -721,7 +727,7 @@ function applyIntersectionColors(button, existing) {
     applyPlayerCellColor(button, wordColorsForCell(existing));
   }
 }
-        if (startCell && startCell.x === x && startCell.y === y) button.classList.add('cell--selected');
+        applyStartCellIndicator(button, x, y);
 
         let displayedLetter = existing?.letter || '';
         if (preview) {
@@ -789,7 +795,7 @@ function applyIntersectionColors(button, existing) {
           applyPlayerCellColor(button, wordColorsForCell(existing));
         }
       }
-      if (startCell?.x === x && startCell?.y === y) button.classList.add('cell--selected');
+      applyStartCellIndicator(button, x, y);
 
       let displayedLetter = existing?.letter || '';
       if (preview) {
