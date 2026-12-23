@@ -230,16 +230,25 @@
 
   async function loadHintDictionary() {
     if (!hintDictionaryPromise) {
-      hintDictionaryPromise = fetch(new URL('./data/russian-words.txt', document.baseURI))
-        .then(response => {
-          if (!response.ok) throw new Error(`Не удалось загрузить словарь (HTTP ${response.status}).`);
-          return response.text();
-        })
-        .then(text => {
-          const index = window.WordGridMoveGenerator.createIndex(text.split(/\r?\n/));
+      if (Array.isArray(window.WordGridDictionary)) {
+        hintDictionaryPromise = Promise.resolve().then(() => {
+          const index = window.WordGridMoveGenerator.createIndex(window.WordGridDictionary);
           if (!index.wordCount) throw new Error('В файле словаря не найдено подходящих слов.');
           return index;
-        })
+        });
+      } else {
+        hintDictionaryPromise = fetch(new URL('./data/russian-words.txt', document.baseURI))
+          .then(response => {
+            if (!response.ok) throw new Error(`Не удалось загрузить словарь (HTTP ${response.status}).`);
+            return response.text();
+          })
+          .then(text => {
+            const index = window.WordGridMoveGenerator.createIndex(text.split(/\r?\n/));
+            if (!index.wordCount) throw new Error('В файле словаря не найдено подходящих слов.');
+            return index;
+          });
+      }
+      hintDictionaryPromise = hintDictionaryPromise
         .catch(error => {
           hintDictionaryPromise = null;
           throw error;
