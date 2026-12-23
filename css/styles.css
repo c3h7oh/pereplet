@@ -158,7 +158,7 @@ h1 em { color: var(--green); font-style: normal; }
 .cell {
   position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0;
   border: 1px solid #e2e8df; border-radius: 5px; background: #fffefa; color: #263a31;
-  font: 700 clamp(14px, 1.5vw, 18px)/1 "Segoe UI", Arial, sans-serif;
+  font: 700 calc(var(--board-cell-size) * 0.45) "Segoe UI", Arial, sans-serif;
   transition: background .12s, border-color .12s, transform .12s;
 }
 .cell:hover:not(:disabled) { z-index: 1; border-color: #78a18b; background: #f3f8f1; }
@@ -168,6 +168,7 @@ h1 em { color: var(--green); font-style: normal; }
 .cell--intersection { border: 2px solid #d4a84e; background: #fff0c8; color: #694d17; }
 .cell--conflict { border: 2px solid #d77c6b; background: #fbe0d8; color: #9b4134; }
 .cell--selected { z-index: 3; outline: 2px solid #477f64; outline-offset: 1px; }
+.cell--conflict .cell-letter { color: #9b4134; }
 .cell--start-right::after,
 .cell--start-down::after {
   position: absolute;
@@ -314,6 +315,7 @@ h1 em { color: var(--green); font-style: normal; }
   .scoring-settings { gap: 8px; }
   .scoring-settings .field-label { font-size: 9px; }
   .player-name-fields { gap: 10px; }
+  .player-name-text{font-size: 10px; }
   .sidebar { grid-template-columns: 1fr; }
   .history-card { grid-row: auto; }
   .board-card { padding: 11px 8px; }
@@ -350,9 +352,9 @@ h1 em { color: var(--green); font-style: normal; }
 .player-bot-toggle { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; color: #5e6b64; font-size: 11px; font-weight: 600; cursor: pointer; }
 .player-bot-toggle input { width: 15px; height: 15px; margin: 0; accent-color: #477f64; }
 .player-avatar-settings { min-width: 0; }
-.player-avatar-choice { min-width: 0; }
+.player-avatar-choice { min-width: 0; display: grid; gap: 5px; }
 .bot-intellect-control { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; min-width: 0; margin: 0; }
-.player-name-field--bot .player-avatar-settings { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); align-items: end; gap: 10px; }
+.player-name-field--bot .player-avatar-settings { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: end; gap: 8px; }
 .player-name-field--bot .avatar-control { grid-template-columns: minmax(0, 1fr); }
 .player-name-field--bot .avatar-control select { display: none; }
 .player-name-field--bot { border-color: #dce8dc; background: rgba(241, 247, 239, .82); }
@@ -647,6 +649,11 @@ h1 em { color: var(--green); font-style: normal; }
   background-color: transparent;
   border-color: transparent;
 }
+.board-grid--rectangular .cell.cell--conflict {
+  border-color: #d77c6b;
+  background-color: transparent;
+  color: #9b4134;
+}
 .cell-word-fill {
   position: absolute;
   top: 50%;
@@ -665,6 +672,9 @@ h1 em { color: var(--green); font-style: normal; }
   width: 72%;
   height: 100%;
 }
+.cell-word-fill--conflict {
+  border-color: #d77c6b;
+}
 .cell-cross-mark {
   z-index: 3;
 }
@@ -676,4 +686,63 @@ h1 em { color: var(--green); font-style: normal; }
 }
 .word-color-mode-field {
   max-width: 390px;
+  margin-bottom: 12px;
+}
+
+/* Keep the player cards stable while the current-turn label changes. */
+.players-score-list--horizontal .player-score-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "marker name score"
+    "marker tag score";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  border: 2px solid #e5e8df;
+}
+.players-score-list--horizontal .player-score-row.is-current {
+  border-color: var(--green);
+}
+.players-score-list--horizontal .player-marker { grid-area: marker; }
+.players-score-list--horizontal .player-name {
+  grid-area: name;
+  min-width: 0;
+  overflow: hidden;
+}
+.players-score-list--horizontal .player-name-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.players-score-list--horizontal .player-score-value {
+  grid-area: score;
+  margin-left: 0;
+}
+.players-score-list--horizontal .player-turn-tag {
+  grid-area: tag;
+  margin-top: 0;
+  font-size: 9px;
+  line-height: 12px;
+  white-space: nowrap;
+  visibility: hidden;
+}
+.players-score-list--horizontal .player-turn-tag.is-on { visibility: visible; }
+
+@media (max-width: 760px) {
+  .players-score-list--horizontal .player-score-row {
+    grid-template-areas:
+      "marker name score"
+      "tag tag score";
+    column-gap: 6px;
+    padding: 7px 8px;
+  }
+  .players-score-list--horizontal .player-marker {
+    width: 56px;
+    height: 36px;
+    flex-basis: 56px;
+    font-size: 8px;
+  }
+  .players-score-list--horizontal .player-score-value { font-size: 14px; }
 }
