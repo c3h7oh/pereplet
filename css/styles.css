@@ -633,17 +633,17 @@ h1 em { color: var(--green); font-style: normal; }
   top: 50%;
   left: 50%;
   display: block;
-  border: 1px solid rgba(38, 58, 49, .16);
+  border: 1px solid #e2e8df;
   border-radius: 5px;
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
 .cell-word-fill--horizontal {
   width: 100%;
-  height: 72%;
+  height: 82%;
 }
 .cell-word-fill--vertical {
-  width: 72%;
+  width: 82%;
   height: 100%;
 }
 .cell-cross-mark {
