@@ -539,7 +539,7 @@
         ? { x: saved.startCell.x, y: saved.startCell.y } : null;
       selectedTaskId = state.tasks.some(task => task.id === saved.selectedTaskId && !task.completedBy)
         ? saved.selectedTaskId : null;
-      elements.wordInput.value = typeof saved.draftWord === 'string' ? saved.draftWord.slice(0, 20) : '';
+      elements.wordInput.value = typeof saved.draftWord === 'string' ? saved.draftWord.slice(0, 50) : '';
       finishArmed = Boolean(saved.finishArmed && !state.finished);
       historySort = saved.historySort === 'score' ? 'score' : 'turn';
       timerRemainingMs = state.turnTimerMs ? Math.max(0, Math.min(state.turnTimerMs,
@@ -557,7 +557,7 @@
         showResults();
       } else {
         startClock();
-        startCurrentTurn();
+        beginTurnTimer(timerRemainingMs);
       }
       return true;
     } catch (error) {
@@ -949,7 +949,7 @@
       .filter(Boolean)
       .map(word => ({
         orientation: word.orientation,
-        length: word.length,
+        order: Number(word.id) || 0,
         color: wordColor(word)
       }));
 
@@ -958,7 +958,7 @@
       if (activePlayer && validation?.preview) {
         layers.push({
           orientation: validation.preview.orientation,
-          length: validation.preview.word.length,
+          order: Number.MAX_SAFE_INTEGER,
           color: wordColor({
             playerId: activePlayer.id,
             length: validation.preview.word.length
@@ -967,14 +967,25 @@
       }
     }
 
-    // Longer words are painted later and therefore remain visible at crossings.
-    layers.sort((a, b) => a.length - b.length
+    if (preview?.status === 'letter-conflict' && validation?.preview?.orientation) {
+      layers.push({
+        orientation: validation.preview.orientation,
+        order: Number.MAX_SAFE_INTEGER,
+        color: '#fbe0d8',
+        conflict: true
+      });
+    }
+
+    // Later words are painted later and remain visible at crossings.
+    // The current preview is always the top layer, regardless of word length.
+    layers.sort((a, b) => a.order - b.order
       || (a.orientation === 'horizontal' ? -1 : 1));
 
     layers.forEach((layer, index) => {
       const fill = document.createElement('span');
       fill.className = `cell-word-fill cell-word-fill--${layer.orientation}`;
       fill.style.backgroundColor = layer.color;
+      if (layer.conflict) fill.classList.add('cell-word-fill--conflict');
       fill.style.zIndex = String(index + 1);
       fill.setAttribute('aria-hidden', 'true');
       button.appendChild(fill);
@@ -1061,6 +1072,18 @@
     button.classList.add(direction === 'vertical' ? 'cell--start-down' : 'cell--start-right');
   }
 
+  function applyLetterConflictStyle(button, preview) {
+    if (preview?.status !== 'letter-conflict') return;
+    button.classList.add('cell--conflict');
+    if (tileStyleMode === 'square') {
+      button.style.backgroundImage = 'none';
+      button.style.backgroundColor = '#fbe0d8';
+    } else {
+      // The conflict rectangle is supplied by renderWordFills.
+      button.style.backgroundColor = 'transparent';
+    }
+  }
+
   function renderBoard(validation, redrawConnections = true) {
     const previewCells = validation?.preview?.cells || [];
     const previewByIndex = new Map(previewCells
@@ -1115,6 +1138,7 @@
         } else {
           renderWordFills(button, existing, preview, validation);
         }
+        applyLetterConflictStyle(button, preview);
         applyStartCellIndicator(button, x, y, validation);
 
         let displayedLetter = existing?.letter || '';
@@ -1128,7 +1152,7 @@
             button.classList.add('cell--preview');
 
           }
-          if (!existing) displayedLetter = preview.letter;
+          if (!existing || preview.status === 'letter-conflict') displayedLetter = preview.letter;
           if (preview.status === 'intersection') {
             const marker = document.createElement('span');
             marker.className = 'cell-cross-mark';
@@ -1179,6 +1203,7 @@
       } else {
         renderWordFills(button, existing, preview, validation);
       }
+      applyLetterConflictStyle(button, preview);
       applyStartCellIndicator(button, x, y, validation);
 
       let displayedLetter = existing?.letter || '';
@@ -1191,7 +1216,7 @@
           button.classList.add('cell--preview');
 
         }
-        if (!existing) displayedLetter = preview.letter;
+        if (!existing || preview.status === 'letter-conflict') displayedLetter = preview.letter;
         if (preview.status === 'intersection') {
           const marker = document.createElement('span');
           marker.className = 'cell-cross-mark';
