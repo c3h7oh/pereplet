@@ -622,9 +622,18 @@ h1 em { color: var(--green); font-style: normal; }
 }
 
 /* Word visibility: each word paints a rounded bar inside every letter tile. */
-.cell--occupied,
-.cell--preview,
-.cell--intersection {
+.board-grid--square .cell--occupied,
+.board-grid--square .cell--preview,
+.board-grid--square .cell--intersection {
+  background-color: #fffefa;
+  border-color: #e2e8df;
+}
+.board-grid--square .cell--intersection {
+  border: 2px solid #d4a84e;
+}
+.board-grid--rectangular .cell--occupied,
+.board-grid--rectangular .cell--preview,
+.board-grid--rectangular .cell--intersection {
   background-color: transparent;
   border-color: transparent;
 }
