@@ -593,10 +593,26 @@ h1 em { color: var(--green); font-style: normal; }
 @media (max-width: 520px) {
   .hints-card { padding: 14px 13px; }
   .hints-card .side-card-heading { align-items: flex-start; }
-  .hint-item { align-items: stretch; flex-direction: column; gap: 3px; }
-  .hint-copy { width: 100%; }
+
+  .hint-item {
+    align-items: center;
+    flex-direction: row;
+    gap: 12px;
+  }
+
+  .hint-copy {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
   .hint-meta { text-align: left; }
-  .hint-score { align-self: flex-end; }
+
+  .hint-score {
+    flex: 0 0 auto;
+    align-self: center;
+    margin-left: auto;
+  }
 }
 
 @media (min-width: 761px) {
