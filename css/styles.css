@@ -644,6 +644,9 @@ h1 em { color: var(--green); font-style: normal; }
   width: 64%;
   height: 100%;
 }
+.cell-cross-mark {
+  z-index: 3;
+}
 .cell-letter {
   position: relative;
   z-index: 4;
