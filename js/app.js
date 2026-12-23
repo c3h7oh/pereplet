@@ -1010,53 +1010,44 @@ function renderWordConnections() {
     );
 
     // 2. Границы по краям слова.
-    const boundaryColor = '#707a72';
-    const boundaryWidth = 2.8;
-    const gridStyle = getComputedStyle(elements.boardGrid);
-    const columnGap = Number.parseFloat(gridStyle.columnGap) || 0;
-    const rowGap = Number.parseFloat(gridStyle.rowGap) || 0;
+    const boundaryColor = '#858d87';
+    const boundaryWidth = 2.2;
 
     if (horizontal) {
-      // Вертикальные ограничители стоят по центру промежутка у крайних плиток.
-      const leftBoundaryX = first.left - columnGap / 2;
-      const rightBoundaryX = last.right + columnGap / 2;
-
+      // Слева и справа от горизонтального слова.
       addLine(
-        leftBoundaryX,
-        first.top,
-        leftBoundaryX,
-        first.bottom,
+        first.left - 2,
+        first.top + 2,
+        first.left - 2,
+        first.bottom - 2,
         boundaryColor,
         boundaryWidth
       );
 
       addLine(
-        rightBoundaryX,
-        last.top,
-        rightBoundaryX,
-        last.bottom,
+        last.right + 2,
+        last.top + 2,
+        last.right + 2,
+        last.bottom - 2,
         boundaryColor,
         boundaryWidth
       );
     } else {
-      // Горизонтальные ограничители стоят по центру промежутка у крайних плиток.
-      const topBoundaryY = first.top - rowGap / 2;
-      const bottomBoundaryY = last.bottom + rowGap / 2;
-
+      // Сверху и снизу от вертикального слова.
       addLine(
-        first.left,
-        topBoundaryY,
-        first.right,
-        topBoundaryY,
+        first.left + 2,
+        first.top - 2,
+        first.right - 2,
+        first.top - 2,
         boundaryColor,
         boundaryWidth
       );
 
       addLine(
-        last.left,
-        bottomBoundaryY,
-        last.right,
-        bottomBoundaryY,
+        last.left + 2,
+        last.bottom + 2,
+        last.right - 2,
+        last.bottom + 2,
         boundaryColor,
         boundaryWidth
       );
