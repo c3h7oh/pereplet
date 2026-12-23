@@ -357,7 +357,7 @@ h1 em { color: var(--green); font-style: normal; }
   grid-template-columns: repeat(var(--board-width), var(--board-cell-size));
   grid-template-rows: repeat(var(--board-height), var(--board-cell-size));
 }
-.board-bottom-panels { display: grid; grid-template-columns: minmax(190px, .72fr) minmax(0, 1.8fr); gap: 13px; align-items: stretch; }
+.board-bottom-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; align-items: stretch; }
 .board-bottom-panels .side-card { min-width: 0; }
 .sidebar { grid-template-columns: minmax(0, 1fr); align-content: start; }
 .move-controls { grid-template-columns: minmax(0, 1fr); gap: 13px; align-items: stretch; }
@@ -380,7 +380,7 @@ h1 em { color: var(--green); font-style: normal; }
 @media (max-width: 1100px) {
   .app-shell { width: min(100% - 36px, 980px); }
   .game-layout { grid-template-columns: minmax(0, 1fr) 275px; gap: 13px; }
-  .board-bottom-panels { grid-template-columns: minmax(160px, .72fr) minmax(0, 1.8fr); }
+  .board-bottom-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .board-card { padding: 15px; }
 }
 @media (max-width: 760px) {
@@ -441,6 +441,8 @@ h1 em { color: var(--green); font-style: normal; }
     grid-template-areas:
       "board"
       "move"
+      "tasks"
+      "hints"
       "stats"
       "history";
     gap: 12px;
@@ -450,6 +452,8 @@ h1 em { color: var(--green); font-style: normal; }
   .sidebar { display: contents; }
   .board-card { grid-area: board; min-width: 0; }
   .move-card { grid-area: move; min-width: 0; }
+  .tasks-card { grid-area: tasks; min-width: 0; }
+  .hints-card { grid-area: hints; min-width: 0; }
   .stats-card { grid-area: stats; min-width: 0; }
   .history-card { grid-area: history; min-width: 0; }
   .board-grid { --board-cell-size: 38px; }
@@ -490,7 +494,7 @@ h1 em { color: var(--green); font-style: normal; }
 .task-item.is-completed .task-points { color: #98a199; }
 .tasks-hint { margin: 10px 0 0; color: #98a198; font-size: 9px; line-height: 1.4; }
 @media (max-width: 760px) {
-  .game-layout { grid-template-areas: "board" "move" "tasks" "stats" "history"; }
+  .game-layout { grid-template-areas: "board" "move" "tasks" "hints" "stats" "history"; }
   .tasks-card { grid-area: tasks; }
   .preview-metrics { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
   .preview-metrics span { text-align: left; }
@@ -500,10 +504,10 @@ h1 em { color: var(--green); font-style: normal; }
   .preview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 761px) {
-  .board-bottom-panels { grid-template-columns: minmax(210px, .9fr) minmax(0, 1.6fr); }
+  .board-bottom-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 761px) and (max-width: 1100px) {
-  .board-bottom-panels { grid-template-columns: minmax(185px, .9fr) minmax(0, 1.6fr); }
+  .board-bottom-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .history-item > span:nth-child(2) { min-width: 0; }
 .history-player { overflow-wrap: anywhere; line-height: 1.35; }
@@ -549,4 +553,54 @@ h1 em { color: var(--green); font-style: normal; }
 /* Keep the start-cell marker above every neighboring board tile. */
 .board-grid > .cell.cell--selected {
   z-index: 3;
+}
+
+
+/* Dictionary-based word hints */
+.hints-card { padding: 16px 18px; }
+.hints-card .side-card-heading { align-items: center; gap: 12px; margin-bottom: 10px; }
+.hints-card .side-card-heading h2 { font-size: 18px; }
+.hints-status { margin: 0; color: #89958c; font-size: 11px; line-height: 1.5; }
+.hints-status.is-error { color: #b45d36; }
+.hints-list { display: grid; gap: 6px; max-height: min(42vh, 360px); margin-top: 10px; overflow-y: auto; }
+.hint-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-width: 0; padding: 9px 11px;
+  border: 1px solid #e5eae2; border-radius: 9px;
+  color: var(--ink); background: #fbfcf8; text-align: left;
+  transition: border-color .12s, background .12s;
+}
+.hint-item:hover { border-color: #a9c5ad; background: #f2f7ef; }
+.hint-item.is-selected { border-color: #7fa78b; background: #eaf3e9; }
+.hint-copy { display: grid; flex: 1; gap: 2px; min-width: 0; text-align: left; }
+.hint-word { flex: 0 0 auto; color: #315e46; font-size: 14px; letter-spacing: .035em; }
+.hint-meta { min-width: 0; color: #89958c; font-size: 10px; text-align: left; }
+.hint-score { flex: 0 0 auto; color: #547a60; font-size: 11px; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .game-layout {
+    grid-template-areas:
+      "board"
+      "move"
+      "tasks"
+      "hints"
+      "stats"
+      "history";
+  }
+  .hints-card { grid-area: hints; min-width: 0; }
+}
+
+@media (max-width: 520px) {
+  .hints-card { padding: 14px 13px; }
+  .hints-card .side-card-heading { align-items: flex-start; }
+  .hint-item { align-items: stretch; flex-direction: column; gap: 3px; }
+  .hint-copy { width: 100%; }
+  .hint-meta { text-align: left; }
+  .hint-score { align-self: flex-end; }
+}
+
+@media (min-width: 761px) {
+  .board-bottom-panels .history-card {
+    order: -1;
+  }
 }

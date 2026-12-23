@@ -54,9 +54,13 @@ multi = play(multi, 'КОТ', 2, 2, 'horizontal');
 multi = play(multi, 'ДОМ', 3, 1, 'vertical');
 multi = play(multi, 'АМЯ', 2, 3, 'horizontal');
 const twoCrossings = Game.validateMove(multi, 'КА', 2, 2, 'vertical');
-assert.equal(twoCrossings.valid, true, twoCrossings.reason);
+assert.equal(twoCrossings.valid, false, 'a word cannot use only already occupied cells');
 assert.equal(twoCrossings.preview.intersections, 2);
-assert.equal(twoCrossings.preview.score, 6);
+assert.match(twoCrossings.reason, /добавить хотя бы одну букву/u);
+const twoCrossingsWithNewLetter = Game.validateMove(multi, 'ИКА', 2, 1, 'vertical');
+assert.equal(twoCrossingsWithNewLetter.valid, true, twoCrossingsWithNewLetter.reason);
+assert.equal(twoCrossingsWithNewLetter.preview.intersections, 2);
+assert.equal(twoCrossingsWithNewLetter.preview.score, 7);
 
 // Illegal geometry and word changes are rejected.
 assert.equal(Game.validateMove(state, 'ЛЕС', 7, 7, 'horizontal').valid, false, 'word without a crossing');

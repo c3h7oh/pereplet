@@ -86,6 +86,9 @@
     moveForm: $('#move-form'),
     wordInput: $('#word-input'),
     googleSearchButton: $('#google-search-button'),
+    findHintsButton: $('#find-hints-button'),
+    hintsStatus: $('#hints-status'),
+    hintsList: $('#hints-list'),
     directionButtons: [...document.querySelectorAll('.direction-button')],
     moveMessage: $('#move-message'),
     previewLength: $('#preview-length'),
@@ -131,6 +134,10 @@
   let clockHandle = null;
   let returnFocusAfterResults = null;
   let displayedPreviewKeys = new Set();
+  let hintDictionaryPromise = null;
+  let hintResults = [];
+  let selectedHintKey = null;
+  let hintSearchInProgress = false;
   let boardResizeObserver = null;
   let boardResizeListenerInstalled = false;
 
@@ -163,6 +170,111 @@
 
   function updateGoogleSearchButton() {
     elements.googleSearchButton.disabled = !elements.wordInput.value.trim() || Boolean(state?.finished);
+  }
+
+  function setHintsStatus(message, isError = false) {
+    elements.hintsStatus.textContent = message;
+    elements.hintsStatus.classList.toggle('is-error', isError);
+  }
+
+  function clearHintResults(message = 'Нажмите «Найти подсказки», чтобы проверить текущее поле.') {
+    hintResults = [];
+    selectedHintKey = null;
+    elements.hintsList.replaceChildren();
+    setHintsStatus(message);
+  }
+
+  function renderHintResults() {
+    elements.hintsList.replaceChildren();
+    const fragment = document.createDocumentFragment();
+    hintResults.forEach(hint => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'hint-item';
+      button.dataset.hintKey = hint.key;
+      button.classList.toggle('is-selected', selectedHintKey === hint.key);
+      button.setAttribute('aria-pressed', String(selectedHintKey === hint.key));
+
+      const word = document.createElement('strong');
+      word.className = 'hint-word';
+      word.textContent = hint.word;
+
+      const details = document.createElement('span');
+      details.className = 'hint-meta';
+      const orientation = hint.direction === 'horizontal' ? '↔' : '↕';
+      const position = `строка ${hint.startY + 1}, столбец ${hint.startX + 1}`;
+      details.textContent = `${orientation} · ${position} · ${hint.length} ${plural(hint.length, 'буква', 'буквы', 'букв')} · ${hint.intersections} ${plural(hint.intersections, 'пересечение', 'пересечения', 'пересечений')}`;
+
+      const score = document.createElement('strong');
+      score.className = 'hint-score';
+      score.textContent = `+${hint.score === null || hint.score === undefined ? '—' : format(hint.score)}`;
+
+      const copy = document.createElement('span');
+      copy.className = 'hint-copy';
+      copy.append(word, details);
+      button.append(copy, score);
+      fragment.appendChild(button);
+    });
+    elements.hintsList.appendChild(fragment);
+  }
+
+  async function loadHintDictionary() {
+    if (!hintDictionaryPromise) {
+      hintDictionaryPromise = fetch(new URL('./data/russian-words.txt', document.baseURI))
+        .then(response => {
+          if (!response.ok) throw new Error(`Не удалось загрузить словарь (HTTP ${response.status}).`);
+          return response.text();
+        })
+        .then(text => {
+          const index = window.WordGridMoveGenerator.createIndex(text.split(/\r?\n/));
+          if (!index.wordCount) throw new Error('В файле словаря не найдено подходящих слов.');
+          return index;
+        })
+        .catch(error => {
+          hintDictionaryPromise = null;
+          throw error;
+        });
+    }
+    return hintDictionaryPromise;
+  }
+
+  async function findBoardHints() {
+    if (!state || state.finished || hintSearchInProgress) return;
+    hintSearchInProgress = true;
+    elements.findHintsButton.disabled = true;
+    elements.findHintsButton.textContent = 'Поиск…';
+    setHintsStatus('Загружаю словарь и ищу подсказки…');
+    elements.hintsList.replaceChildren();
+
+    try {
+      const dictionary = await loadHintDictionary();
+      const moves = window.WordGridMoveGenerator.findMoves(state, dictionary, Game);
+      hintResults = window.WordGridHints.getHints(moves);
+      selectedHintKey = null;
+      renderHintResults();
+
+      if (!hintResults.length) {
+        setHintsStatus('Подходящих подсказок не найдено.');
+      } else {
+        setHintsStatus(`Показано подсказок: ${hintResults.length} из ${moves.length} возможных ходов. Нажмите на слово, чтобы посмотреть его на поле.`);
+      }
+    } catch (error) {
+      setHintsStatus(error.message || 'Не удалось выполнить поиск подсказок.', true);
+    } finally {
+      hintSearchInProgress = false;
+      elements.findHintsButton.disabled = Boolean(state?.finished);
+      elements.findHintsButton.textContent = 'Найти подсказки';
+    }
+  }
+
+  function selectHint(hint) {
+    if (!hint || !state || state.finished) return;
+    startCell = { x: hint.startX, y: hint.startY };
+    setDirection(hint.direction || hint.orientation);
+    elements.wordInput.value = hint.word;
+    selectedHintKey = hint.key;
+    renderHintResults();
+    renderGame();
   }
 
   function timerDurationFromSetup() {
@@ -581,6 +693,7 @@
 
     const tasks = chooseTasks(taskCount);
     state = Game.createGame({ width, height, shape, players, scoring, tasks, taskBonus, turnTimerMs });
+    clearHintResults();
     timerRemainingMs = turnTimerMs;
     startCell = null;
     selectedTaskId = null;
@@ -1129,6 +1242,7 @@ function renderWordConnections() {
     elements.wordInput.disabled = state.finished;
     elements.directionButtons.forEach(button => { button.disabled = state.finished; });
     elements.cancelMoveButton.disabled = state.finished;
+    elements.findHintsButton.disabled = state.finished || hintSearchInProgress;
     elements.finishGameButton.disabled = state.finished;
     updateTurnTimerDisplay();
     saveSession();
@@ -1138,6 +1252,8 @@ function renderWordConnections() {
     if (state?.finished) return;
     elements.wordInput.value = '';
     startCell = null;
+    selectedHintKey = null;
+    renderHintResults();
     renderGame();
     focusWordInput();
   }
@@ -1161,6 +1277,7 @@ function renderWordConnections() {
     }
 
     state = result.state;
+    clearHintResults('Поле изменилось. Нажмите «Найти подсказки», чтобы обновить список.');
     elements.wordInput.value = '';
     startCell = null;
     selectedTaskId = null;
@@ -1318,8 +1435,17 @@ function renderWordConnections() {
   });
   elements.newGameButton.addEventListener('click', beginNewGame);
   elements.wordInput.addEventListener('input', () => {
+    selectedHintKey = null;
+    renderHintResults();
     updateGoogleSearchButton();
     renderGame({ previewOnly: true });
+  });
+  elements.findHintsButton.addEventListener('click', findBoardHints);
+  elements.hintsList.addEventListener('click', event => {
+    const button = event.target.closest('[data-hint-key]');
+    if (!button) return;
+    const hint = hintResults.find(item => item.key === button.dataset.hintKey);
+    selectHint(hint);
   });
   elements.googleSearchButton.addEventListener('click', () => {
     const word = elements.wordInput.value.trim();
@@ -1345,6 +1471,8 @@ function renderWordConnections() {
   elements.directionButtons.forEach(button => {
     button.addEventListener('click', () => {
       if (state?.finished) return;
+      selectedHintKey = null;
+      renderHintResults();
       setDirection(button.dataset.direction);
       renderGame();
     });
@@ -1353,6 +1481,8 @@ function renderWordConnections() {
   elements.boardGrid.addEventListener('click', event => {
     const cell = event.target.closest('.cell');
     if (!cell || !state || state.finished || cell.disabled) return;
+    selectedHintKey = null;
+    renderHintResults();
     const nextCell = { x: Number(cell.dataset.x), y: Number(cell.dataset.y) };
     if (startCell && startCell.x === nextCell.x && startCell.y === nextCell.y) {
       setDirection(direction === 'horizontal' ? 'vertical' : 'horizontal');
