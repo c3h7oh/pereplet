@@ -44,7 +44,7 @@
         <section class="setup-intro" aria-labelledby="setup-rules-title">
           <h1 id="setup-rules-title">Как <em>играть</em>?</h1>
           <div class="rules-copy">
-            <p>Пишите слова на общем поле так, <strong>чтобы каждое новое пересекалось перпендикулярно с уже сыгранным</strong>. Первое слово можно начать где угодно. Выберите клетку, напечатайте слово и укажите направление. Нажмите на выбранную клетку ещё раз — слово повернётся.</p>
+            <p>Пишите слова на общем поле так, <strong>чтобы каждое новое пересекалось перпендикулярно с уже сыгранным и добавляло хотя бы одну букву в свободную клетку</strong>. Первое слово можно начать где угодно. Выберите клетку, напечатайте слово и укажите направление. Нажмите на выбранную клетку ещё раз — слово повернётся.</p>
         <p>Очки начисляются за <strong>длину слова</strong>, <strong>пересечения</strong> (в квадрате) и <strong>выполненное задание</strong>. Формулу и бонус можно настроить перед партией. За ход можно отметить одно задание.</p>
             <p><strong>Слова проверяют сами игроки</strong>: словарь используется только для подсказок и не определяет допустимость слова. Выдуманные слова тоже можно засчитать по договорённости. Игра не принимает слова короче двух букв и повторы.</p>
             <p>Партия заканчивается, когда ходов больше не осталось, или по договорённости игроков.</p>
@@ -199,26 +199,17 @@
               </div>
             </div>
 
-            <section class="side-card hints-card" aria-labelledby="hints-title">
-              <div class="side-card-heading">
-                <div>
-                  <span class="mini-label">ПОМОЩЬ</span>
-                  <h2 id="hints-title">Подсказки</h2>
-                </div>
-                <button id="find-hints-button" class="button button-quiet" type="button">Найти подсказки</button>
-              </div>
-              <p id="hints-status" class="hints-status" role="status" aria-live="polite">Нажмите «Найти подсказки», чтобы проверить текущее поле.</p>
-              <div id="hints-list" class="hints-list"></div>
-            </section>
-
             <div class="board-bottom-panels">
-              <section class="side-card stats-card">
-                <div class="side-card-heading"><div><span class="mini-label">СТАТИСТИКА</span><h2>Ход партии</h2></div></div>
-                <div class="stats-grid">
-                  <div class="stat-box"><strong id="stat-words">0</strong><span>Слов</span></div>
-                  <div class="stat-box"><strong id="stat-crossings">0</strong><span>Пересечений</span></div>
-                  <div class="stat-box"><strong id="stat-time">00:00</strong><span>В игре</span></div>
+              <section class="side-card hints-card" aria-labelledby="hints-title">
+                <div class="side-card-heading">
+                  <div>
+                    <span class="mini-label">ПОМОЩЬ</span>
+                    <h2 id="hints-title">Подсказки</h2>
+                  </div>
+                  <button id="find-hints-button" class="button button-quiet" type="button">Найти подсказки</button>
                 </div>
+                <p id="hints-status" class="hints-status" role="status" aria-live="polite">Нажмите «Найти подсказки», чтобы проверить текущее поле.</p>
+                <div id="hints-list" class="hints-list"></div>
               </section>
 
               <section class="side-card history-card">
@@ -226,6 +217,14 @@
                 <div id="history-list" class="history-list"><p class="empty-history">Пока никто не ходил.</p></div>
               </section>
             </div>
+            <section class="side-card stats-card">
+              <div class="side-card-heading"><div><span class="mini-label">СТАТИСТИКА</span><h2>Ход партии</h2></div></div>
+              <div class="stats-grid">
+                <div class="stat-box"><strong id="stat-words">0</strong><span>Слов</span></div>
+                <div class="stat-box"><strong id="stat-crossings">0</strong><span>Пересечений</span></div>
+                <div class="stat-box"><strong id="stat-time">00:00</strong><span>В игре</span></div>
+              </div>
+            </section>
           </section>
 
           <aside class="sidebar">
@@ -287,7 +286,7 @@
       <p class="eyebrow">ПРАВИЛА</p>
       <h2 id="rules-title">Как играть?</h2>
       <div class="rules-copy">
-        <p>Пишите слова на общем поле так, <strong>чтобы каждое новое слово пересекалось перпендикулярно с уже сыгранным</strong>. Первое слово можно начать где угодно. Выберите клетку, напечатайте слово и укажите направление. Нажмите на выбранную клетку ещё раз — слово повернётся.</p>
+        <p>Пишите слова на общем поле так, <strong>чтобы каждое новое слово пересекалось перпендикулярно с уже сыгранным и добавляло хотя бы одну букву в свободную клетку</strong>. Первое слово можно начать где угодно. Выберите клетку, напечатайте слово и укажите направление. Нажмите на выбранную клетку ещё раз — слово повернётся.</p>
         <p>Очки начисляются за <strong>длину слова</strong>, <strong>пересечения</strong> в квадрате и <strong>выполненное задание</strong>. Формулу и бонус можно настроить перед партией. За ход можно отметить одно задание.</p>
         <p><strong>Слова проверяют сами игроки</strong>: словарь используется только для подсказок и не определяет допустимость слова. Выдуманные слова тоже можно засчитать по договорённости. Игра не принимает слова короче двух букв и повторы.</p>
         <p>Партия заканчивается, когда ходов больше не осталось, или по договорённости игроков.</p>

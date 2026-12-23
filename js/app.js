@@ -186,7 +186,8 @@
 
   function renderHintResults() {
     elements.hintsList.replaceChildren();
-    hintResults.slice(0, 100).forEach(hint => {
+    const fragment = document.createDocumentFragment();
+    hintResults.forEach(hint => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'hint-item';
@@ -200,13 +201,21 @@
 
       const details = document.createElement('span');
       details.className = 'hint-meta';
-      const orientation = hint.orientation === 'horizontal' ? 'Горизонтально' : 'Вертикально';
-      const position = `ряд ${hint.startY + 1}, столбец ${hint.startX + 1}`;
-      details.textContent = `${orientation} · ${position} · ${hint.knownLetters} букв на поле`;
+      const orientation = hint.direction === 'horizontal' ? '↔' : '↕';
+      const position = `строка ${hint.startY + 1}, столбец ${hint.startX + 1}`;
+      details.textContent = `${orientation} · ${position} · ${hint.length} ${plural(hint.length, 'буква', 'буквы', 'букв')} · ${hint.intersections} ${plural(hint.intersections, 'пересечение', 'пересечения', 'пересечений')}`;
 
-      button.append(word, details);
-      elements.hintsList.appendChild(button);
+      const score = document.createElement('strong');
+      score.className = 'hint-score';
+      score.textContent = `+${hint.score === null || hint.score === undefined ? '—' : format(hint.score)}`;
+
+      const copy = document.createElement('span');
+      copy.className = 'hint-copy';
+      copy.append(word, details);
+      button.append(copy, score);
+      fragment.appendChild(button);
     });
+    elements.hintsList.appendChild(fragment);
   }
 
   async function loadHintDictionary() {
@@ -217,7 +226,7 @@
           return response.text();
         })
         .then(text => {
-          const index = window.WordGridHints.createIndex(text.split(/\r?\n/));
+          const index = window.WordGridMoveGenerator.createIndex(text.split(/\r?\n/));
           if (!index.wordCount) throw new Error('В файле словаря не найдено подходящих слов.');
           return index;
         })
@@ -234,21 +243,20 @@
     hintSearchInProgress = true;
     elements.findHintsButton.disabled = true;
     elements.findHintsButton.textContent = 'Поиск…';
-    setHintsStatus('Загружаю словарь и проверяю поле…');
+    setHintsStatus('Загружаю словарь и ищу подсказки…');
     elements.hintsList.replaceChildren();
 
     try {
       const dictionary = await loadHintDictionary();
-      hintResults = window.WordGridHints.findHints(state, dictionary, Game);
+      const moves = window.WordGridMoveGenerator.findMoves(state, dictionary, Game);
+      hintResults = window.WordGridHints.getHints(moves);
       selectedHintKey = null;
       renderHintResults();
 
       if (!hintResults.length) {
-        setHintsStatus('Подходящих слов не найдено.');
+        setHintsStatus('Подходящих подсказок не найдено.');
       } else {
-        const shown = Math.min(hintResults.length, 100);
-        const suffix = hintResults.length > shown ? ` Показаны первые ${shown}.` : '';
-        setHintsStatus(`Найдено подсказок: ${hintResults.length}.${suffix} Нажмите на слово, чтобы посмотреть его на поле.`);
+        setHintsStatus(`Показано подсказок: ${hintResults.length} из ${moves.length} возможных ходов. Нажмите на слово, чтобы посмотреть его на поле.`);
       }
     } catch (error) {
       setHintsStatus(error.message || 'Не удалось выполнить поиск подсказок.', true);
@@ -262,7 +270,7 @@
   function selectHint(hint) {
     if (!hint || !state || state.finished) return;
     startCell = { x: hint.startX, y: hint.startY };
-    setDirection(hint.orientation);
+    setDirection(hint.direction || hint.orientation);
     elements.wordInput.value = hint.word;
     selectedHintKey = hint.key;
     renderHintResults();

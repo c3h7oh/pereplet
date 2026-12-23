@@ -210,6 +210,9 @@
     if (state.words.length > 0 && intersectedWordIds.length === 0) {
       errors.push('Новое слово должно пересекать хотя бы одно ранее размещённое слово.');
     }
+    if (state.words.length > 0 && !previewCells.some(cell => cell.status === 'empty')) {
+      errors.push('Новое слово должно добавить хотя бы одну букву на свободную клетку.');
+    }
 
     const crossings = intersectedWordIds.length;
     const score = calculateScore(word.length, crossings, state.scoring);
