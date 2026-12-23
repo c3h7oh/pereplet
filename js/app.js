@@ -998,7 +998,7 @@ function renderWordConnections() {
     const last = cells[cells.length - 1];
 
     // 1. Линия, соединяющая буквы слова.
-    const wordLineColor = wordColor(word, 0.8);
+    const wordLineColor = wordColor(word, 0.85);
 
     addLine(
       first.cx,
@@ -1006,28 +1006,28 @@ function renderWordConnections() {
       last.cx,
       last.cy,
       wordLineColor,
-      cellSize * 0.1
+      cellSize * 0.08
     );
 
     // 2. Границы по краям слова.
     const boundaryColor = '#858d87';
-    const boundaryWidth = 2.2;
+    const boundaryWidth = 2;
 
     if (horizontal) {
       // Слева и справа от горизонтального слова.
       addLine(
-        first.left - 2,
+        first.left - 1.5,
         first.top + 2,
-        first.left - 2,
+        first.left - 1.5,
         first.bottom - 2,
         boundaryColor,
         boundaryWidth
       );
 
       addLine(
-        last.right + 2,
+        last.right + 1.5,
         last.top + 2,
-        last.right + 2,
+        last.right + 1.5,
         last.bottom - 2,
         boundaryColor,
         boundaryWidth
@@ -1036,18 +1036,18 @@ function renderWordConnections() {
       // Сверху и снизу от вертикального слова.
       addLine(
         first.left + 2,
-        first.top - 2,
+        first.top - 1.5,
         first.right - 2,
-        first.top - 2,
+        first.top - 1.5,
         boundaryColor,
         boundaryWidth
       );
 
       addLine(
         last.left + 2,
-        last.bottom + 2,
+        last.bottom + 1.5,
         last.right - 2,
-        last.bottom + 2,
+        last.bottom + 1.5,
         boundaryColor,
         boundaryWidth
       );
