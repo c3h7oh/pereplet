@@ -19,10 +19,10 @@
   const SESSION_KEY = 'pereplet.game-session.v1';
   const LENGTH_SHADING = {
     cap: 15,
-    lightShort: 90,
-    lightLong: 40,
-    satShort: 15,
-    satLong: 75
+    lightShort: 88,
+    lightLong: 73,
+    satShort: 28,
+    satLong: 48
   };
 
   function hueFromHex(hex) {
@@ -66,6 +66,7 @@
     boardHeight: $('#board-height'),
     dimensionsField: $('#dimensions-field'),
     boardShape: $('#board-shape'),
+    wordColorMode: $('#word-color-mode'),
     playerCount: $('#player-count'),
     decreasePlayerCount: $('#player-count-decrease'),
     increasePlayerCount: $('#player-count-increase'),
@@ -125,6 +126,7 @@
   let finishArmed = false;
   let selectedTaskId = null;
   let configuredPlayerCount = 2;
+  let wordColorMode = 'solid';
   let historySort = 'turn';
   let timerRemainingMs = 0;
   let timerDeadline = null;
@@ -368,7 +370,8 @@
         draftWord: elements.wordInput.value,
         finishArmed,
         historySort,
-        timerRemainingMs: currentTimerRemaining()
+        timerRemainingMs: currentTimerRemaining(),
+        wordColorMode
       }));
     } catch (error) {
       // Storage can be disabled or unavailable for local files/private sessions.
@@ -399,6 +402,8 @@
       state.passes = Array.isArray(state.passes) ? state.passes : [];
       state.board = Object.assign(Object.create(null), restored.board);
       direction = saved.direction === 'vertical' ? 'vertical' : 'horizontal';
+      wordColorMode = saved.wordColorMode === 'length' ? 'length' : 'solid';
+      elements.wordColorMode.value = wordColorMode;
       startCell = saved.startCell && Number.isInteger(saved.startCell.x) && Number.isInteger(saved.startCell.y)
         && saved.startCell.x >= 0 && saved.startCell.x < state.width
         && saved.startCell.y >= 0 && saved.startCell.y < state.height
@@ -692,6 +697,7 @@
     }
 
     const tasks = chooseTasks(taskCount);
+    wordColorMode = elements.wordColorMode.value === 'length' ? 'length' : 'solid';
     state = Game.createGame({ width, height, shape, players, scoring, tasks, taskBonus, turnTimerMs });
     clearHintResults();
     timerRemainingMs = turnTimerMs;
@@ -721,59 +727,50 @@
 
   function wordColor(word, lightnessMultiplier = 1) {
     const player = state.players.find(item => item.id === word.playerId);
-    return player ? lengthShadedColor(player, word.length, lightnessMultiplier) : 'hsl(152, 15%, 90%)';
-  }
-
-  function wordColorsForCell(cell) {
-    if (!cell) return [];
-    return cell.wordIds.map(wordId => state.words.find(item => item.id === wordId))
-      .filter(Boolean).map(word => wordColor(word));
-  }
-
-  function applyPlayerCellColor(button, colors) {
-    if (!colors.length) return;
-    button.classList.add('cell--player-colored');
-    if (colors.length === 1) {
-      button.style.backgroundColor = colors[0];
-      return;
+    if (!player) return 'hsl(152, 28%, 88%)';
+    if (wordColorMode === 'length') {
+      return lengthShadedColor(player, word.length, lightnessMultiplier);
     }
-    const stripeWidth = 100 / colors.length;
-    const stops = colors.map((color, index) => `${color} ${index * stripeWidth}% ${(index + 1) * stripeWidth}%`).join(', ');
-    button.style.backgroundImage = `linear-gradient(135deg, ${stops})`;
+    return player.avatarColor || '#d8e6d8';
   }
 
-function applyIntersectionColors(button, existing) {
-  const linkedWords = (existing.wordIds || [])
-    .map(id => state.words.find(word => word.id === id))
-    .filter(Boolean);
+  function renderWordFills(button, existing, preview, validation) {
+    const layers = (existing?.wordIds || [])
+      .map(wordId => state.words.find(word => word.id === wordId))
+      .filter(Boolean)
+      .map(word => ({
+        orientation: word.orientation,
+        length: word.length,
+        color: wordColor(word)
+      }));
 
-  const horizontal = linkedWords.find(
-    word => word.orientation === 'horizontal'
-  );
+    if (preview && (preview.status === 'empty' || preview.status === 'intersection')) {
+      const activePlayer = state.players[state.currentPlayerIndex];
+      if (activePlayer && validation?.preview) {
+        layers.push({
+          orientation: validation.preview.orientation,
+          length: validation.preview.word.length,
+          color: wordColor({
+            playerId: activePlayer.id,
+            length: validation.preview.word.length
+          })
+        });
+      }
+    }
 
-  const vertical = linkedWords.find(
-    word => word.orientation === 'vertical'
-  );
+    // Longer words are painted later and therefore remain visible at crossings.
+    layers.sort((a, b) => a.length - b.length
+      || (a.orientation === 'horizontal' ? -1 : 1));
 
-  if (!horizontal || !vertical) return false;
-
-  const horizontalColor = wordColor(horizontal);
-  const verticalColor = wordColor(vertical);
-
-  button.classList.add('cell--player-colored');
-  button.style.backgroundColor = 'transparent';
-  button.style.backgroundImage = `
-    conic-gradient(
-      from -45deg,
-      ${verticalColor} 0deg 90deg,
-      ${horizontalColor} 90deg 180deg,
-      ${verticalColor} 180deg 270deg,
-      ${horizontalColor} 270deg 360deg
-    )
-  `;
-
-  return true;
-}
+    layers.forEach((layer, index) => {
+      const fill = document.createElement('span');
+      fill.className = `cell-word-fill cell-word-fill--${layer.orientation}`;
+      fill.style.backgroundColor = layer.color;
+      fill.style.zIndex = String(index + 1);
+      fill.setAttribute('aria-hidden', 'true');
+      button.appendChild(fill);
+    });
+  }
 
   function applyStartCellIndicator(button, x, y, validation) {
     if (!startCell || startCell.x !== x || startCell.y !== y) return;
@@ -817,8 +814,6 @@ function applyIntersectionColors(button, existing) {
       buttonsByIndex.clear();
     }
     const fragment = rebuild ? document.createDocumentFragment() : null;
-    const activePlayer = state.players[state.currentPlayerIndex];
-
     for (let y = 0; y < state.height; y += 1) {
       for (let x = 0; x < state.width; x += 1) {
         const existing = state.board[`${x},${y}`] || null;
@@ -837,17 +832,8 @@ function applyIntersectionColors(button, existing) {
         button.disabled = !allowed || state.finished;
 
         if (!allowed) button.classList.add('cell--void');
-        if (existing) {
-  button.classList.add('cell--occupied');
-  
-  const isIntersection = (existing.wordIds || []).length > 1;
-  
-  if (isIntersection && applyIntersectionColors(button, existing)) {
-    // Используем отдельную окраску пересечения.
-  } else if (!preview || preview.status === 'intersection') {
-    applyPlayerCellColor(button, wordColorsForCell(existing));
-  }
-}
+        if (existing) button.classList.add('cell--occupied');
+        renderWordFills(button, existing, preview, validation);
         applyStartCellIndicator(button, x, y, validation);
 
         let displayedLetter = existing?.letter || '';
@@ -859,7 +845,7 @@ function applyIntersectionColors(button, existing) {
             button.classList.add('cell--intersection');
           } else if (preview.status === 'empty') {
             button.classList.add('cell--preview');
-            if (activePlayer) button.style.backgroundColor = lengthShadedColor(activePlayer, elements.wordInput.value.trim().length);
+
           }
           if (!existing) displayedLetter = preview.letter;
           if (preview.status === 'intersection') {
@@ -894,8 +880,6 @@ function applyIntersectionColors(button, existing) {
       .map(cell => [`${cell.x},${cell.y}`, cell]));
     const nextKeys = new Set(previewByIndex.keys());
     const changedKeys = new Set([...displayedPreviewKeys, ...nextKeys]);
-    const activePlayer = state.players[state.currentPlayerIndex];
-
     changedKeys.forEach(key => {
       const [x, y] = key.split(',').map(Number);
       const button = elements.boardGrid.querySelector(`[data-x="${x}"][data-y="${y}"]`);
@@ -908,14 +892,8 @@ function applyIntersectionColors(button, existing) {
       button.style.backgroundColor = '';
       button.style.backgroundImage = '';
       if (!allowed) button.classList.add('cell--void');
-      if (existing) {
-        button.classList.add('cell--occupied');
-        if (existing.wordIds.length > 1 && applyIntersectionColors(button, existing)) {
-          // Keep the established owner colors for crossed cells.
-        } else if (!preview || preview.status === 'intersection') {
-          applyPlayerCellColor(button, wordColorsForCell(existing));
-        }
-      }
+      if (existing) button.classList.add('cell--occupied');
+      renderWordFills(button, existing, preview, validation);
       applyStartCellIndicator(button, x, y, validation);
 
       let displayedLetter = existing?.letter || '';
@@ -926,7 +904,7 @@ function applyIntersectionColors(button, existing) {
           button.classList.add('cell--intersection');
         } else if (preview.status === 'empty') {
           button.classList.add('cell--preview');
-          if (activePlayer) button.style.backgroundColor = lengthShadedColor(activePlayer, elements.wordInput.value.trim().length);
+
         }
         if (!existing) displayedLetter = preview.letter;
         if (preview.status === 'intersection') {
@@ -1020,7 +998,7 @@ function renderWordConnections() {
     const last = cells[cells.length - 1];
 
     // 1. Линия, соединяющая буквы слова.
-    const wordLineColor = lengthShadedColor(player, word.length, 0.8);
+    const wordLineColor = wordColor(word, 0.8);
 
     addLine(
       first.cx,
