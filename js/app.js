@@ -2,6 +2,7 @@
   'use strict';
 
   const Game = window.WordGridGame;
+  const Bot = window.WordGridBot;
   const $ = (selector) => document.querySelector(selector);
 
   const AVATARS = [
@@ -144,6 +145,10 @@
   let hintSearchInProgress = false;
   let boardResizeObserver = null;
   let boardResizeListenerInstalled = false;
+  let botTurnActive = false;
+  let botTurnHandle = null;
+  let botTurnToken = 0;
+  const savedHumanPlayerSetup = new WeakMap();
 
   function format(value) {
     return Game.formatNumber(value);
@@ -173,7 +178,7 @@
   }
 
   function updateGoogleSearchButton() {
-    elements.googleSearchButton.disabled = !elements.wordInput.value.trim() || Boolean(state?.finished);
+    elements.googleSearchButton.disabled = !elements.wordInput.value.trim() || Boolean(state?.finished || botTurnActive);
   }
 
   function setHintsStatus(message, isError = false) {
@@ -243,7 +248,7 @@
   }
 
   async function findBoardHints() {
-    if (!state || state.finished || hintSearchInProgress) return;
+    if (!state || state.finished || botTurnActive || hintSearchInProgress) return;
     hintSearchInProgress = true;
     elements.findHintsButton.disabled = true;
     elements.findHintsButton.textContent = 'Поиск…';
@@ -266,13 +271,13 @@
       setHintsStatus(error.message || 'Не удалось выполнить поиск подсказок.', true);
     } finally {
       hintSearchInProgress = false;
-      elements.findHintsButton.disabled = Boolean(state?.finished);
+      elements.findHintsButton.disabled = Boolean(state?.finished || botTurnActive);
       elements.findHintsButton.textContent = 'Найти подсказки';
     }
   }
 
   function selectHint(hint) {
-    if (!hint || !state || state.finished) return;
+    if (!hint || !state || state.finished || botTurnActive) return;
     startCell = { x: hint.startX, y: hint.startY };
     setDirection(hint.direction || hint.orientation);
     elements.wordInput.value = hint.word;
@@ -297,7 +302,7 @@
   }
 
   function updateTurnTimerDisplay() {
-    if (!state || !state.turnTimerMs) {
+    if (!state || !state.turnTimerMs || state.players[state.currentPlayerIndex]?.isBot) {
       elements.turnTimer.classList.add('hidden');
       return;
     }
@@ -345,16 +350,134 @@
     selectedTaskId = null;
     elements.wordInput.value = '';
     updateGoogleSearchButton();
-    timerRemainingMs = state.turnTimerMs;
-    beginTurnTimer(timerRemainingMs);
     renderGame();
-    elements.boardTurnStatus.textContent = `Время вышло. Ходит ${state.players[state.currentPlayerIndex].name}.`;
-    elements.boardTurnStatus.classList.remove('hidden');
+    showBoardTurnStatus(`Время вышло. Ходит ${state.players[state.currentPlayerIndex].name}.`);
+    startCurrentTurn();
+  }
+
+  function showBoardTurnStatus(message, isBot = false, duration = 4000) {
     if (timeoutMessageHandle !== null) window.clearTimeout(timeoutMessageHandle);
-    timeoutMessageHandle = window.setTimeout(() => {
+    elements.boardTurnStatus.textContent = message;
+    elements.boardTurnStatus.classList.toggle('board-turn-status--bot', isBot);
+    elements.boardTurnStatus.classList.remove('hidden');
+    timeoutMessageHandle = duration > 0 ? window.setTimeout(() => {
       elements.boardTurnStatus.classList.add('hidden');
+      elements.boardTurnStatus.classList.remove('board-turn-status--bot');
       timeoutMessageHandle = null;
-    }, 4000);
+    }, duration) : null;
+  }
+
+  function cancelBotTurn() {
+    if (botTurnHandle !== null) window.clearTimeout(botTurnHandle);
+    botTurnHandle = null;
+    botTurnActive = false;
+    botTurnToken += 1;
+  }
+
+  function isCurrentBotTurn(token, turn, playerId) {
+    const player = state?.players[state.currentPlayerIndex];
+    return token === botTurnToken && botTurnActive && state && !state.finished
+      && state.turn === turn && player?.id === playerId && player.isBot;
+  }
+
+  function allBotsPassedWithoutMoves() {
+    if (!state.players.length || !state.players.every(player => player.isBot)) return false;
+    const lastWordTurn = state.words.length ? state.words[state.words.length - 1].turn : 0;
+    return state.passes.filter(pass => pass.turn > lastWordTurn).length >= state.players.length;
+  }
+
+  function passBotTurn(token, message) {
+    if (token !== botTurnToken || !botTurnActive || !state || state.finished) return;
+    const player = state.players[state.currentPlayerIndex];
+    cancelBotTurn();
+    const result = Game.skipTurn(state);
+    if (!result.pass) return;
+    state = result.state;
+    startCell = null;
+    selectedTaskId = null;
+    elements.wordInput.value = '';
+    updateGoogleSearchButton();
+    timerRemainingMs = state.turnTimerMs;
+    renderGame();
+    showBoardTurnStatus(`${player.avatar} ${message}`, true, 5000);
+
+    if (allBotsPassedWithoutMoves()) {
+      state = Game.finishGame(state);
+      stopClock();
+      pauseTurnTimer();
+      renderGame();
+      showResults();
+      return;
+    }
+    startCurrentTurn();
+  }
+
+  function startBotTurn() {
+    if (!state || state.finished || botTurnActive) return;
+    const player = state.players[state.currentPlayerIndex];
+    if (!player?.isBot) return;
+
+    cancelBotTurn();
+    botTurnActive = true;
+    const token = botTurnToken;
+    const turn = state.turn;
+    const playerId = player.id;
+    const profile = Bot.profileFor(player.botIntellect);
+    pauseTurnTimer();
+    timerRemainingMs = state.turnTimerMs;
+    startCell = null;
+    selectedTaskId = null;
+    selectedHintKey = null;
+    elements.wordInput.value = '';
+    setDirection('horizontal');
+    showBoardTurnStatus(`${profile.face} ${profile.name}: думаю над ходом…`, true, 0);
+    renderGame();
+
+    botTurnHandle = window.setTimeout(async () => {
+      if (!isCurrentBotTurn(token, turn, playerId)) return;
+      let move = null;
+      try {
+        const dictionary = await loadHintDictionary();
+        if (!isCurrentBotTurn(token, turn, playerId)) return;
+        const moves = window.WordGridMoveGenerator.findMoves(state, dictionary, Game);
+        move = Bot.selectMove(moves, player.botIntellect);
+      } catch (error) {
+        passBotTurn(token, 'Не удалось загрузить словарь. Пропускаю ход.');
+        return;
+      }
+
+      if (!move) {
+        passBotTurn(token, 'Не нашёл подходящее слово. Пропускаю ход.');
+        return;
+      }
+
+      startCell = { x: move.startX, y: move.startY };
+      setDirection(move.direction);
+      elements.wordInput.value = '';
+      showBoardTurnStatus(`${profile.face} ${profile.name}: вписываю слово…`, true, 0);
+      let typedLetters = 0;
+      const typeNextLetter = () => {
+        if (!isCurrentBotTurn(token, turn, playerId)) return;
+        elements.wordInput.value += move.word[typedLetters];
+        typedLetters += 1;
+        elements.wordInput.dispatchEvent(new Event('input', { bubbles: true }));
+        if (typedLetters < move.word.length) {
+          botTurnHandle = window.setTimeout(typeNextLetter, Bot.TYPE_INTERVAL_MS);
+          return;
+        }
+
+        botTurnHandle = null;
+        const placed = placeWord({ preventDefault() {} });
+        if (!placed) passBotTurn(token, 'Не удалось завершить ход. Пропускаю его.');
+      };
+      botTurnHandle = window.setTimeout(typeNextLetter, Bot.TYPE_INTERVAL_MS);
+    }, Bot.THINK_DELAY_MS);
+  }
+
+  function startCurrentTurn() {
+    if (!state || state.finished) return;
+    if (state.players[state.currentPlayerIndex]?.isBot) startBotTurn();
+    else beginTurnTimer(state.turnTimerMs);
   }
 
   function saveSession() {
@@ -433,7 +556,7 @@
         showResults();
       } else {
         startClock();
-        if (state.turnTimerMs) beginTurnTimer(timerRemainingMs);
+        startCurrentTurn();
       }
       return true;
     } catch (error) {
@@ -533,6 +656,7 @@
   }
 
   function showSetup() {
+    cancelBotTurn();
     stopClock();
     pauseTurnTimer();
     elements.setupScreen.classList.remove('hidden');
@@ -559,6 +683,48 @@
     preview.title = avatar.label;
   }
 
+  function updateBotPlayerSetup(playerNumber) {
+    const field = elements.playerNameFields.querySelector(`[data-player-field="${playerNumber}"]`);
+    if (!field) return;
+    const botToggle = field.querySelector(`[data-bot-toggle="${playerNumber}"]`);
+    const intellectSelect = field.querySelector(`[data-bot-intellect="${playerNumber}"]`);
+    const intellectField = field.querySelector(`[data-bot-intellect-field="${playerNumber}"]`);
+    const nameInput = field.querySelector(`[name="player${playerNumber}"]`);
+    const avatarSelect = field.querySelector(`[name="player${playerNumber}Avatar"]`);
+    const preview = field.querySelector(`[data-avatar-preview="${playerNumber}"]`);
+    const isBot = Boolean(botToggle?.checked);
+    const visible = Number(playerNumber) <= configuredPlayerCount;
+
+    field.classList.toggle('player-name-field--bot', isBot);
+    intellectField?.classList.toggle('is-hidden', !isBot);
+    if (intellectSelect) intellectSelect.disabled = !visible || !isBot;
+
+    if (isBot) {
+      if (!savedHumanPlayerSetup.has(field)) {
+        savedHumanPlayerSetup.set(field, { name: nameInput.value, avatarId: avatarSelect.value });
+      }
+      const profile = Bot.profileFor(intellectSelect?.value);
+      nameInput.value = profile.name;
+      nameInput.disabled = true;
+      avatarSelect.disabled = true;
+      if (preview) {
+        preview.textContent = profile.face;
+        preview.style.backgroundColor = profile.color;
+        preview.title = profile.label;
+      }
+    } else {
+      const saved = savedHumanPlayerSetup.get(field);
+      if (saved) {
+        nameInput.value = saved.name;
+        avatarSelect.value = saved.avatarId;
+        savedHumanPlayerSetup.delete(field);
+      }
+      nameInput.disabled = !visible;
+      avatarSelect.disabled = !visible;
+      updateAvatarPreview(playerNumber);
+    }
+  }
+
   function buildAvatarOptions() {
     elements.playerNameFields.querySelectorAll('[data-avatar-select]').forEach((select) => {
       const playerNumber = Number(select.dataset.avatarSelect);
@@ -576,7 +742,14 @@
       const index = Number(field.dataset.playerField);
       const visible = index <= count;
       field.classList.toggle('is-hidden', !visible);
-      field.querySelectorAll('input, select').forEach(input => { input.disabled = !visible; });
+      field.querySelectorAll('input, select').forEach(input => {
+        if (input.matches('[data-bot-toggle]')) input.disabled = !visible;
+        else if (input.matches('[data-bot-intellect]')) input.disabled = !visible || !field.querySelector('[data-bot-toggle]').checked;
+        else if (input.matches('[data-avatar-select]') || input.name.startsWith('player')) {
+          input.disabled = !visible || field.querySelector('[data-bot-toggle]').checked;
+        } else input.disabled = !visible;
+      });
+      updateBotPlayerSetup(index);
     });
   }
 
@@ -671,16 +844,33 @@
     const count = configuredPlayerCount;
     const players = [];
     for (let i = 1; i <= count; i += 1) {
-      const nameInput = elements.playerNameFields.querySelector(`[name="player${i}"]`);
-      const avatarSelect = elements.playerNameFields.querySelector(`[name="player${i}Avatar"]`);
-      const avatarId = Number(avatarSelect.value);
-      const avatar = AVATARS[avatarId] || AVATARS[0];
-      players.push({
-        name: nameInput.value.trim() || nameInput.placeholder || `Игрок ${i}`,
-        avatarId,
-        avatar: avatar.face,
-        avatarColor: avatar.color
-      });
+      const field = elements.playerNameFields.querySelector(`[data-player-field="${i}"]`);
+      const nameInput = field.querySelector(`[name="player${i}"]`);
+      const avatarSelect = field.querySelector(`[name="player${i}Avatar"]`);
+      const isBot = field.querySelector(`[data-bot-toggle="${i}"]`).checked;
+      const botIntellect = field.querySelector(`[data-bot-intellect="${i}"]`).value;
+      if (isBot) {
+        const profile = Bot.profileFor(botIntellect);
+        players.push({
+          name: profile.name,
+          avatarId: 100 + i,
+          avatar: profile.face,
+          avatarColor: profile.color,
+          isBot: true,
+          botIntellect
+        });
+      } else {
+        const avatarId = Number(avatarSelect.value);
+        const avatar = AVATARS[avatarId] || AVATARS[0];
+        players.push({
+          name: nameInput.value.trim() || nameInput.placeholder || `Игрок ${i}`,
+          avatarId,
+          avatar: avatar.face,
+          avatarColor: avatar.color,
+          isBot: false,
+          botIntellect: 'easy'
+        });
+      }
     }
 
     const scoring = {
@@ -705,6 +895,7 @@
     tileStyleMode = elements.tileStyleMode.value === 'square' ? 'square' : 'rectangular';
     wordColorMode = elements.wordColorMode.value === 'length' ? 'length' : 'solid';
     state = Game.createGame({ width, height, shape, players, scoring, tasks, taskBonus, turnTimerMs });
+    cancelBotTurn();
     clearHintResults();
     timerRemainingMs = turnTimerMs;
     startCell = null;
@@ -721,7 +912,7 @@
     elements.finishAction.classList.remove('hidden');
     renderGame();
     startClock();
-    beginTurnTimer(turnTimerMs);
+    startCurrentTurn();
     saveSession();
     focusWordInput();
   }
@@ -903,7 +1094,7 @@
         button.dataset.y = String(y);
         button.setAttribute('aria-label', `Строка ${y + 1}, столбец ${x + 1}${existing ? `, буква ${existing.letter}` : ', пустая клетка'}`);
         button.title = `Строка ${y + 1}, столбец ${x + 1}`;
-        button.disabled = !allowed || state.finished;
+        button.disabled = !allowed || state.finished || botTurnActive;
 
         if (!allowed) button.classList.add('cell--void');
         if (existing) button.classList.add('cell--occupied');
@@ -940,7 +1131,7 @@
           letter.textContent = displayedLetter;
           button.appendChild(letter);
         }
-        if (x === focusCell.x && y === focusCell.y && allowed && !state.finished) button.tabIndex = 0;
+        if (x === focusCell.x && y === focusCell.y && allowed && !state.finished && !botTurnActive) button.tabIndex = 0;
         else button.tabIndex = -1;
         if (rebuild) fragment.appendChild(button);
       }
@@ -1193,7 +1384,7 @@ function renderWordConnections() {
     if (validation.valid) {
       elements.moveMessage.textContent = `Ход допустим: «${validation.word}» пересекает ${validation.preview.intersections} ${plural(validation.preview.intersections, 'слово', 'слова', 'слов')}.`;
       elements.moveMessage.classList.add('is-valid');
-      elements.commitMoveButton.disabled = state.finished;
+      elements.commitMoveButton.disabled = state.finished || botTurnActive;
     } else {
       elements.moveMessage.textContent = validation.reason;
       elements.moveMessage.classList.add('is-invalid');
@@ -1214,7 +1405,7 @@ function renderWordConnections() {
       const selected = selectedTaskId === task.id && !done;
       const row = document.createElement('label');
       row.className = `task-item${done ? ' is-completed' : ''}${selected ? ' is-selected' : ''}`;
-      row.innerHTML = `<input type="checkbox" data-task-id="${task.id}" ${done || selected ? 'checked' : ''} ${done || state.finished ? 'disabled' : ''}><span class="task-copy"><span class="task-text">${escapeHtml(task.text)}</span></span><strong class="task-points">+${format(state.taskBonus)}</strong>`;
+      row.innerHTML = `<input type="checkbox" data-task-id="${task.id}" ${done || selected ? 'checked' : ''} ${done || state.finished || botTurnActive ? 'disabled' : ''}><span class="task-copy"><span class="task-text">${escapeHtml(task.text)}</span></span><strong class="task-points">+${format(state.taskBonus)}</strong>`;
       elements.tasksList.appendChild(row);
     });
   }
@@ -1299,17 +1490,19 @@ function renderWordConnections() {
     renderHistory();
     updateClock();
 
-    elements.wordInput.disabled = state.finished;
-    elements.directionButtons.forEach(button => { button.disabled = state.finished; });
-    elements.cancelMoveButton.disabled = state.finished;
-    elements.findHintsButton.disabled = state.finished || hintSearchInProgress;
+    const controlsDisabled = state.finished || botTurnActive;
+    elements.wordInput.disabled = controlsDisabled;
+    elements.directionButtons.forEach(button => { button.disabled = controlsDisabled; });
+    elements.cancelMoveButton.disabled = controlsDisabled;
+    elements.findHintsButton.disabled = controlsDisabled || hintSearchInProgress;
+    elements.commitMoveButton.disabled = elements.commitMoveButton.disabled || controlsDisabled;
     elements.finishGameButton.disabled = state.finished;
     updateTurnTimerDisplay();
     saveSession();
   }
 
   function clearDraft() {
-    if (state?.finished) return;
+    if (state?.finished || botTurnActive) return;
     elements.wordInput.value = '';
     startCell = null;
     selectedHintKey = null;
@@ -1319,12 +1512,15 @@ function renderWordConnections() {
   }
 
   function placeWord(event) {
-    event.preventDefault();
-    if (!state || state.finished) return;
+    event?.preventDefault();
+    if (!state || state.finished) return false;
+    const actingPlayer = state.players[state.currentPlayerIndex];
+    const actingBot = Boolean(actingPlayer?.isBot);
+    if (actingBot && !botTurnActive) return false;
     if (!startCell) {
       elements.moveMessage.textContent = 'Сначала выберите начальную клетку на поле.';
       elements.moveMessage.classList.add('is-invalid');
-      return;
+      return false;
     }
 
     const result = Game.commitMove(state, elements.wordInput.value, startCell.x, startCell.y, direction, selectedTaskId);
@@ -1333,9 +1529,10 @@ function renderWordConnections() {
       elements.moveMessage.textContent = result.validation.reason;
       elements.moveMessage.classList.remove('is-valid');
       elements.moveMessage.classList.add('is-invalid');
-      return;
+      return false;
     }
 
+    if (actingBot) cancelBotTurn();
     state = result.state;
     clearHintResults('Поле изменилось. Нажмите «Найти подсказки», чтобы обновить список.');
     elements.wordInput.value = '';
@@ -1345,9 +1542,11 @@ function renderWordConnections() {
     elements.cancelFinishButton.classList.add('hidden');
     elements.finishGameButton.textContent = 'Завершить игру';
     elements.finishGameButton.classList.remove('is-armed');
-    beginTurnTimer(state.turnTimerMs);
     renderGame();
-    focusWordInput();
+    if (actingBot) showBoardTurnStatus(`${actingPlayer.avatar} ${actingPlayer.name} завершил ход.`, true, 3000);
+    startCurrentTurn();
+    if (!state.players[state.currentPlayerIndex]?.isBot) focusWordInput();
+    return true;
   }
 
   function armOrFinishGame() {
@@ -1361,6 +1560,7 @@ function renderWordConnections() {
       return;
     }
 
+    cancelBotTurn();
     state = Game.finishGame(state);
     stopClock();
     pauseTurnTimer();
@@ -1483,6 +1683,10 @@ function renderWordConnections() {
   elements.playerNameFields.addEventListener('change', event => {
     const select = event.target.closest('[data-avatar-select]');
     if (select) updateAvatarPreview(Number(select.dataset.avatarSelect));
+    const botToggle = event.target.closest('[data-bot-toggle]');
+    if (botToggle) updateBotPlayerSetup(Number(botToggle.dataset.botToggle));
+    const intellectSelect = event.target.closest('[data-bot-intellect]');
+    if (intellectSelect) updateBotPlayerSetup(Number(intellectSelect.dataset.botIntellect));
   });
   elements.setupForm.addEventListener('submit', startGame);
   elements.openRulesButton.addEventListener('click', openRules);
@@ -1591,10 +1795,12 @@ function renderWordConnections() {
       pauseTurnTimer();
       saveSession();
     }
-    else if (state && !state.finished && state.turnTimerMs && timerDeadline === null) beginTurnTimer(timerRemainingMs);
+    else if (state && !state.finished && !state.players[state.currentPlayerIndex]?.isBot
+      && state.turnTimerMs && timerDeadline === null) beginTurnTimer(timerRemainingMs);
   });
   window.addEventListener('pageshow', () => {
-    if (state && !state.finished && state.turnTimerMs && timerDeadline === null && !document.hidden) beginTurnTimer(timerRemainingMs);
+    if (state && !state.finished && !state.players[state.currentPlayerIndex]?.isBot
+      && state.turnTimerMs && timerDeadline === null && !document.hidden) beginTurnTimer(timerRemainingMs);
   });
   restoreSession();
 })();

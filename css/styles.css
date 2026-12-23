@@ -346,6 +346,11 @@ h1 em { color: var(--green); font-style: normal; }
 .player-name-fields { align-items: start; }
 .player-name-field { padding: 12px; border: 1px solid #edf0e9; border-radius: 10px; background: rgba(248, 249, 244, .72); }
 .player-name-field > input { margin-bottom: 4px; }
+.player-bot-settings { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 3px 0 5px; }
+.player-bot-toggle { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; color: #5e6b64; font-size: 11px; font-weight: 600; cursor: pointer; }
+.player-bot-toggle input { width: 15px; height: 15px; margin: 0; accent-color: #477f64; }
+.bot-intellect-control { display: grid; flex: 1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px; min-width: 0; margin: 0; }
+.player-name-field--bot { border-color: #dce8dc; background: rgba(241, 247, 239, .82); }
 .avatar-label { margin-top: 4px; }
 .avatar-control { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 8px; align-items: center; }
 .avatar-preview { display: grid; place-items: center; min-width: 0; height: 38px; padding: 0 4px; overflow: hidden; border: 1px solid rgba(44, 58, 49, .08); border-radius: 8px; color: #39483e; font-size: 12px; white-space: nowrap; }
@@ -477,6 +482,7 @@ h1 em { color: var(--green); font-style: normal; }
 .turn-timer.is-critical { color: #c33f3f; animation: timer-blink 1.2s steps(2, start) infinite; }
 .turn-timer.is-paused { opacity: .68; }
 .board-turn-status { flex: 1; color: #b45d36; font-size: 12px; font-weight: 700; text-align: center; }
+.board-turn-status--bot { color: #557b61; font-family: "Segoe UI", Arial, sans-serif; letter-spacing: .015em; }
 @keyframes timer-blink { to { visibility: hidden; } }
 .preview-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); gap: 12px; }
 .preview-metrics small { white-space: nowrap; }

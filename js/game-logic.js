@@ -84,6 +84,8 @@
       avatarId: Number(player.avatarId ?? index) || 0,
       avatar: String(player.avatar || ''),
       avatarColor: String(player.avatarColor || ['#f5d6a5', '#c8dce8', '#d8c8ed', '#c8e0c8'][index % 4]),
+      isBot: Boolean(player.isBot),
+      botIntellect: ['easy', 'medium', 'hard'].includes(player.botIntellect) ? player.botIntellect : 'easy',
       score: 0
     }));
 

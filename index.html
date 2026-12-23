@@ -12,6 +12,7 @@
   <script defer src="js/game-logic.js"></script>
   <script defer src="js/tasks-data.js"></script>
   <script defer src="js/hints.js"></script>
+  <script defer src="js/bot.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -91,6 +92,10 @@
             <div class="field player-name-field" data-player-field="1">
               <label class="field-label" for="player1-name">Игрок 1</label>
               <input id="player1-name" type="text" name="player1" maxlength="20" value="" placeholder="Фуджикура" autocomplete="off">
+              <div class="player-bot-settings">
+                <label class="player-bot-toggle" for="player1-bot"><input id="player1-bot" type="checkbox" data-bot-toggle="1"><span>Бот</span></label>
+                <label class="field bot-intellect-control is-hidden" data-bot-intellect-field="1" for="player1-bot-intellect"><span class="field-label">Интеллект</span><select id="player1-bot-intellect" data-bot-intellect="1"><option value="easy">Глупый</option><option value="medium">Умный</option><option value="hard">Сверхразум</option></select></label>
+              </div>
               <label class="field-label avatar-label" for="player1-avatar">Аватар</label>
               <div class="avatar-control">
                 <span class="avatar-preview" data-avatar-preview="1" aria-hidden="true">(＾▽＾)</span>
@@ -100,6 +105,10 @@
             <div class="field player-name-field" data-player-field="2">
               <label class="field-label" for="player2-name">Игрок 2</label>
               <input id="player2-name" type="text" name="player2" maxlength="20" value="" placeholder="Анритсу" autocomplete="off">
+              <div class="player-bot-settings">
+                <label class="player-bot-toggle" for="player2-bot"><input id="player2-bot" type="checkbox" data-bot-toggle="2"><span>Бот</span></label>
+                <label class="field bot-intellect-control is-hidden" data-bot-intellect-field="2" for="player2-bot-intellect"><span class="field-label">Интеллект</span><select id="player2-bot-intellect" data-bot-intellect="2"><option value="easy">Глупый</option><option value="medium">Умный</option><option value="hard">Сверхразум</option></select></label>
+              </div>
               <label class="field-label avatar-label" for="player2-avatar">Аватар</label>
               <div class="avatar-control">
                 <span class="avatar-preview" data-avatar-preview="2" aria-hidden="true">(¬‿¬)</span>
@@ -109,6 +118,10 @@
             <div class="field player-name-field is-hidden" data-player-field="3">
               <label class="field-label" for="player3-name">Игрок 3</label>
               <input id="player3-name" type="text" name="player3" maxlength="20" value="" placeholder="Ригол" autocomplete="off" disabled>
+              <div class="player-bot-settings">
+                <label class="player-bot-toggle" for="player3-bot"><input id="player3-bot" type="checkbox" data-bot-toggle="3" disabled><span>Бот</span></label>
+                <label class="field bot-intellect-control is-hidden" data-bot-intellect-field="3" for="player3-bot-intellect"><span class="field-label">Интеллект</span><select id="player3-bot-intellect" data-bot-intellect="3" disabled><option value="easy">Глупый</option><option value="medium">Умный</option><option value="hard">Сверхразум</option></select></label>
+              </div>
               <label class="field-label avatar-label" for="player3-avatar">Аватар</label>
               <div class="avatar-control">
                 <span class="avatar-preview" data-avatar-preview="3" aria-hidden="true">(ᵔᴥᵔ)</span>
@@ -118,6 +131,10 @@
             <div class="field player-name-field is-hidden" data-player-field="4">
               <label class="field-label" for="player4-name">Игрок 4</label>
               <input id="player4-name" type="text" name="player4" maxlength="20" value="" placeholder="Сантек" autocomplete="off" disabled>
+              <div class="player-bot-settings">
+                <label class="player-bot-toggle" for="player4-bot"><input id="player4-bot" type="checkbox" data-bot-toggle="4" disabled><span>Бот</span></label>
+                <label class="field bot-intellect-control is-hidden" data-bot-intellect-field="4" for="player4-bot-intellect"><span class="field-label">Интеллект</span><select id="player4-bot-intellect" data-bot-intellect="4" disabled><option value="easy">Глупый</option><option value="medium">Умный</option><option value="hard">Сверхразум</option></select></label>
+              </div>
               <label class="field-label avatar-label" for="player4-avatar">Аватар</label>
               <div class="avatar-control">
                 <span class="avatar-preview" data-avatar-preview="4" aria-hidden="true">(=^･ω･^=)</span>
