@@ -66,6 +66,7 @@
     boardHeight: $('#board-height'),
     dimensionsField: $('#dimensions-field'),
     boardShape: $('#board-shape'),
+    tileStyleMode: $('#tile-style-mode'),
     wordColorMode: $('#word-color-mode'),
     playerCount: $('#player-count'),
     decreasePlayerCount: $('#player-count-decrease'),
@@ -126,6 +127,7 @@
   let finishArmed = false;
   let selectedTaskId = null;
   let configuredPlayerCount = 2;
+  let tileStyleMode = 'rectangular';
   let wordColorMode = 'solid';
   let historySort = 'turn';
   let timerRemainingMs = 0;
@@ -371,6 +373,7 @@
         finishArmed,
         historySort,
         timerRemainingMs: currentTimerRemaining(),
+        tileStyleMode,
         wordColorMode
       }));
     } catch (error) {
@@ -402,6 +405,8 @@
       state.passes = Array.isArray(state.passes) ? state.passes : [];
       state.board = Object.assign(Object.create(null), restored.board);
       direction = saved.direction === 'vertical' ? 'vertical' : 'horizontal';
+      tileStyleMode = saved.tileStyleMode === 'square' ? 'square' : 'rectangular';
+      elements.tileStyleMode.value = tileStyleMode;
       wordColorMode = saved.wordColorMode === 'length' ? 'length' : 'solid';
       elements.wordColorMode.value = wordColorMode;
       startCell = saved.startCell && Number.isInteger(saved.startCell.x) && Number.isInteger(saved.startCell.y)
@@ -697,6 +702,7 @@
     }
 
     const tasks = chooseTasks(taskCount);
+    tileStyleMode = elements.tileStyleMode.value === 'square' ? 'square' : 'rectangular';
     wordColorMode = elements.wordColorMode.value === 'length' ? 'length' : 'solid';
     state = Game.createGame({ width, height, shape, players, scoring, tasks, taskBonus, turnTimerMs });
     clearHintResults();
@@ -772,6 +778,72 @@
     });
   }
 
+  function applySquareCellColor(button, colors) {
+    if (!colors.length) return;
+    button.classList.add('cell--player-colored');
+    if (colors.length === 1) {
+      button.style.backgroundColor = colors[0];
+      return;
+    }
+    const stripeWidth = 100 / colors.length;
+    const stops = colors.map((color, index) =>
+      `${color} ${index * stripeWidth}% ${(index + 1) * stripeWidth}%`
+    ).join(', ');
+    button.style.backgroundImage = `linear-gradient(135deg, ${stops})`;
+  }
+
+  function renderSquareCellStyle(button, existing, preview, validation) {
+    const linkedWords = (existing?.wordIds || [])
+      .map(wordId => state.words.find(word => word.id === wordId))
+      .filter(Boolean);
+
+    if (preview?.status === 'intersection' && validation?.preview?.word) {
+      const activePlayer = state.players[state.currentPlayerIndex];
+      if (activePlayer) {
+        linkedWords.push({
+          orientation: validation.preview.orientation,
+          length: validation.preview.word.length,
+          playerId: activePlayer.id
+        });
+      }
+    }
+
+    const horizontal = linkedWords.find(word => word.orientation === 'horizontal');
+    const vertical = linkedWords.find(word => word.orientation === 'vertical');
+
+    if (horizontal && vertical) {
+      const horizontalColor = wordColor(horizontal);
+      const verticalColor = wordColor(vertical);
+      button.classList.add('cell--player-colored');
+      button.style.backgroundColor = 'transparent';
+      button.style.backgroundImage = `
+        conic-gradient(
+          from -45deg,
+          ${verticalColor} 0deg 90deg,
+          ${horizontalColor} 90deg 180deg,
+          ${verticalColor} 180deg 270deg,
+          ${horizontalColor} 270deg 360deg
+        )
+      `;
+      return;
+    }
+
+    if (linkedWords.length) {
+      applySquareCellColor(button, linkedWords.map(word => wordColor(word)));
+      return;
+    }
+
+    if (preview?.status === 'empty' && validation?.preview?.word) {
+      const activePlayer = state.players[state.currentPlayerIndex];
+      if (activePlayer) {
+        button.style.backgroundColor = wordColor({
+          playerId: activePlayer.id,
+          length: validation.preview.word.length
+        });
+      }
+    }
+  }
+
   function applyStartCellIndicator(button, x, y, validation) {
     if (!startCell || startCell.x !== x || startCell.y !== y) return;
 
@@ -806,6 +878,8 @@
 
     elements.boardGrid.style.setProperty('--board-width', state.width);
     elements.boardGrid.style.setProperty('--board-height', state.height);
+    elements.boardGrid.classList.toggle('board-grid--square', tileStyleMode === 'square');
+    elements.boardGrid.classList.toggle('board-grid--rectangular', tileStyleMode !== 'square');
     const existingButtons = [...elements.boardGrid.querySelectorAll('.cell')];
     const rebuild = existingButtons.length !== state.width * state.height;
     const buttonsByIndex = new Map(existingButtons.map(button => [`${button.dataset.x},${button.dataset.y}`, button]));
@@ -833,7 +907,11 @@
 
         if (!allowed) button.classList.add('cell--void');
         if (existing) button.classList.add('cell--occupied');
-        renderWordFills(button, existing, preview, validation);
+        if (tileStyleMode === 'square') {
+          renderSquareCellStyle(button, existing, preview, validation);
+        } else {
+          renderWordFills(button, existing, preview, validation);
+        }
         applyStartCellIndicator(button, x, y, validation);
 
         let displayedLetter = existing?.letter || '';
@@ -893,7 +971,11 @@
       button.style.backgroundImage = '';
       if (!allowed) button.classList.add('cell--void');
       if (existing) button.classList.add('cell--occupied');
-      renderWordFills(button, existing, preview, validation);
+      if (tileStyleMode === 'square') {
+        renderSquareCellStyle(button, existing, preview, validation);
+      } else {
+        renderWordFills(button, existing, preview, validation);
+      }
       applyStartCellIndicator(button, x, y, validation);
 
       let displayedLetter = existing?.letter || '';
