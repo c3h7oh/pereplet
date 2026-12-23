@@ -1467,11 +1467,10 @@ function renderWordConnections() {
       row.className = `player-score-row${index === state.currentPlayerIndex && !state.finished ? ' is-current' : ''}`;
       const isCurrent = index === state.currentPlayerIndex && !state.finished;
       row.innerHTML = `
-        <div class="player-ident">
-          <span class="player-marker" title="Аватар ${escapeHtml(player.name)}">${escapeHtml(player.avatar || '☺')}</span>
-          <span class="player-name">${escapeHtml(player.name)}${isCurrent ? '<span class="player-turn-tag">Сейчас ходит</span>' : ''}</span>
-        </div>
-        <strong class="player-score-value">${format(player.score)}</strong>`;
+        <span class="player-marker" title="Аватар ${escapeHtml(player.name)}">${escapeHtml(player.avatar || '☺')}</span>
+        <span class="player-name"><span class="player-name-text">${escapeHtml(player.name)}</span></span>
+        <strong class="player-score-value">${format(player.score)}</strong>
+        <span class="player-turn-tag${isCurrent ? ' is-on' : ''}">Сейчас ходит</span>`;
       const marker = row.querySelector('.player-marker');
       marker.style.backgroundColor = player.avatarColor;
       elements.playersScoreList.appendChild(row);
