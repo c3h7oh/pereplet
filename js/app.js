@@ -17,6 +17,7 @@
     { face: '(✿◠‿◠)', label: 'Цветочек', color: '#d8e6bd' },
     { face: '(╬ಠ益ಠ)', label: 'Сердитый', color: '#f0b3a5' }
   ];
+  const BOT_LEVEL_CYCLE = ['medium', 'easy', 'hard'];
   const SESSION_KEY = 'pereplet.game-session.v1';
   const LENGTH_SHADING = {
     cap: 15,
@@ -683,6 +684,17 @@
     preview.title = avatar.label;
   }
 
+  function configuredBotName(playerNumber, intellect) {
+    const field = elements.playerNameFields.querySelector(`[data-player-field="${playerNumber}"]`);
+    const profile = Bot.profileFor(intellect);
+    const matchingBots = [...elements.playerNameFields.querySelectorAll('[data-player-field]')]
+      .filter(candidate => Number(candidate.dataset.playerField) <= configuredPlayerCount
+        && candidate.querySelector('[data-bot-toggle]').checked
+        && candidate.querySelector('[data-bot-intellect]').value === intellect);
+    if (matchingBots.length < 2) return profile.name;
+    return `${profile.name}-${matchingBots.indexOf(field) + 1}`;
+  }
+
   function updateBotPlayerSetup(playerNumber) {
     const field = elements.playerNameFields.querySelector(`[data-player-field="${playerNumber}"]`);
     if (!field) return;
@@ -704,7 +716,7 @@
         savedHumanPlayerSetup.set(field, { name: nameInput.value, avatarId: avatarSelect.value });
       }
       const profile = Bot.profileFor(intellectSelect?.value);
-      nameInput.value = profile.name;
+      nameInput.value = configuredBotName(playerNumber, intellectSelect?.value);
       nameInput.disabled = true;
       avatarSelect.disabled = true;
       if (preview) {
@@ -852,7 +864,7 @@
       if (isBot) {
         const profile = Bot.profileFor(botIntellect);
         players.push({
-          name: profile.name,
+          name: configuredBotName(i, botIntellect),
           avatarId: 100 + i,
           avatar: profile.face,
           avatarColor: profile.color,
@@ -1684,9 +1696,19 @@ function renderWordConnections() {
     const select = event.target.closest('[data-avatar-select]');
     if (select) updateAvatarPreview(Number(select.dataset.avatarSelect));
     const botToggle = event.target.closest('[data-bot-toggle]');
-    if (botToggle) updateBotPlayerSetup(Number(botToggle.dataset.botToggle));
+    if (botToggle) {
+      const playerNumber = Number(botToggle.dataset.botToggle);
+      if (botToggle.checked) {
+        const otherBotCount = [...elements.playerNameFields.querySelectorAll('[data-bot-toggle]:checked')]
+          .filter(toggle => toggle !== botToggle
+            && Number(toggle.dataset.botToggle) <= configuredPlayerCount).length;
+        const field = elements.playerNameFields.querySelector(`[data-player-field="${playerNumber}"]`);
+        field.querySelector(`[data-bot-intellect="${playerNumber}"]`).value = BOT_LEVEL_CYCLE[otherBotCount % BOT_LEVEL_CYCLE.length];
+      }
+      updatePlayerNameFields();
+    }
     const intellectSelect = event.target.closest('[data-bot-intellect]');
-    if (intellectSelect) updateBotPlayerSetup(Number(intellectSelect.dataset.botIntellect));
+    if (intellectSelect) updatePlayerNameFields();
   });
   elements.setupForm.addEventListener('submit', startGame);
   elements.openRulesButton.addEventListener('click', openRules);
