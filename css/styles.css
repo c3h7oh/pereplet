@@ -620,3 +620,36 @@ h1 em { color: var(--green); font-style: normal; }
     order: -1;
   }
 }
+
+/* Word visibility: each word paints a rounded bar inside every letter tile. */
+.cell--occupied,
+.cell--preview,
+.cell--intersection {
+  background-color: transparent;
+}
+.cell-word-fill {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  border-radius: 7px;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.cell-word-fill--horizontal {
+  width: 100%;
+  height: 64%;
+}
+.cell-word-fill--vertical {
+  width: 64%;
+  height: 100%;
+}
+.cell-letter {
+  position: relative;
+  z-index: 4;
+  color: #263a31;
+  text-shadow: 0 1px 0 rgba(255,255,255,.42);
+}
+.word-color-mode-field {
+  max-width: 390px;
+}
