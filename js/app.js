@@ -55,6 +55,14 @@
     return `hsl(${hue.toFixed(1)}, ${saturation.toFixed(1)}%, ${lightness.toFixed(1)}%)`;
   }
 
+  function updateActivePlayerBackground() {
+    const player = state && !state.finished ? state.players[state.currentPlayerIndex] : null;
+    const match = String(player?.avatarColor || '#dde7d8').match(/^#?([0-9a-f]{6})$/i);
+    const value = match ? match[1] : 'dde7d8';
+    const rgb = [0, 2, 4].map(offset => parseInt(value.slice(offset, offset + 2), 16)).join(', ');
+    document.body.style.setProperty('--active-player-rgb', rgb);
+  }
+
   const elements = {
     openRulesButton: $('#open-rules-button'),
     rulesModal: $('#rules-modal'),
@@ -675,6 +683,7 @@
     elements.finishAction.classList.add('hidden');
     elements.finishModal.classList.add('hidden');
     state = null;
+    updateActivePlayerBackground();
     startCell = null;
     finishArmed = false;
     selectedTaskId = null;
@@ -1516,6 +1525,7 @@ function renderWordConnections() {
 
   function renderGame(options = {}) {
     if (!state) return;
+    updateActivePlayerBackground();
     updateGoogleSearchButton();
     observeBoardSize();
     const validation = currentValidation();
