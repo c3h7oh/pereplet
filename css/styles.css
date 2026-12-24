@@ -13,6 +13,7 @@
   --yellow: #f1c96b;
   --coral: #d97761;
   --shadow: 0 16px 42px rgba(27, 47, 39, .07);
+  --active-player-rgb: 221, 231, 216;
 }
 
 * { box-sizing: border-box; }
@@ -138,7 +139,14 @@ h1 em { color: var(--green); font-style: normal; }
 .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 20px; align-items: start; }
 .game-layout > *, .board-column, .board-card { min-width: 0; max-width: 100%; }
 .board-column { min-width: 0; display: grid; gap: 15px; }
-.board-card { padding: 20px; }
+.board-card {
+  padding: 20px;
+  background:
+    radial-gradient(ellipse at 30% 40%, rgba(var(--active-player-rgb), .20), transparent 48rem),
+    radial-gradient(ellipse at 60% 70%, rgba(var(--active-player-rgb), .30), transparent 28rem),
+    rgba(255, 254, 250, .91);
+  transition: background .45s ease;
+}
 .board-card-top { align-items: center; margin-bottom: 17px; }
 .board-card-top > div { display: grid; gap: 4px; }
 .board-card-top .mini-label { margin: 0; font-size: 8px; }
@@ -153,11 +161,10 @@ h1 em { color: var(--green); font-style: normal; }
   margin: 0 auto;
   padding: 5px;
   border-radius: 11px;
-  background: #e9eee7;
 }
 .cell {
   position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0;
-  border: 1px solid #e2e8df; border-radius: 5px; background: #fffefa; color: #263a31;
+  border: 1px solid #dae2d6; border-radius: 5px; background: #fffefa; color: #263a31;
   font: 700 calc(var(--board-cell-size) * 0.45) "Segoe UI", Arial, sans-serif;
   transition: background .12s, border-color .12s, transform .12s;
 }
@@ -745,4 +752,8 @@ h1 em { color: var(--green); font-style: normal; }
     font-size: 8px;
   }
   .players-score-list--horizontal .player-score-value { font-size: 14px; }
+}
+
+#word-input {
+  height: 44px;
 }
